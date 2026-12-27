@@ -4,6 +4,7 @@ import { pruefeAnleitung, planFuerGroesse, bauePrompt, istImpressum } from './fo
 import * as fs from './fortschritt.js';
 import { ALLGEMEIN, baueLexikon, findeKuerzel } from './glossar.js';
 import { zeigeOriginal, oeffnePdf, fotosAusPdf, textAusPdf } from './original.js';
+import { liesProbe, liesNadel, vergleiche } from './probe.js';
 import { beispielAnlegen } from './beispiel.js';
 
 const app = document.getElementById('app');
@@ -31,7 +32,7 @@ const merker = {
 
 function melde(text, aktion) {
   const feld = document.getElementById('meldungen');
-  const m = h('div', { class: 'meldung' }, h('span', {}, text));
+  const m = h('div', { class: 'meldung' + (aktion && !aktion.bleibt ? ' nur-hier' : '') }, h('span', {}, text));
   const weg = () => m.remove();
   if (aktion) m.append(knopf(aktion.text, () => { weg(); aktion.fn(); }, 'leise'));
   feld.replaceChildren(m);
@@ -261,12 +262,15 @@ const pruefHinweis = grund => h('p', { class: 'pruefen' }, h('strong', {}, 'Bitt
 
 const seiten = {};
 let lauf = 0;
+let letzterOrt = '';
 let sichtbaresProjekt = null; // Projekt in der Strickansicht, für das Auffrischen nach App-Wechsel
 
 async function zeigeSeite() {
   const nr = ++lauf;
   const [name = '', id] = location.hash.replace(/^#\/?/, '').split('/');
   document.querySelectorAll('dialog').forEach(d => d.close());
+  if (location.hash !== letzterOrt) document.querySelector('.meldung.nur-hier')?.remove();
+  letzterOrt = location.hash;
   sichtbaresProjekt = null;
   if (name !== 'stricken') wach.aus();
   const alteUrls = bildUrls;
@@ -529,7 +533,7 @@ seiten.einlesen = async p => {
       return;
     }
     if (p.plan && !await frage('Anleitung ersetzen?', 'Dein bisheriger Fortschritt, deine Korrekturen und die Notizen zu diesem Projekt werden dabei gelöscht.', 'Ersetzen', true)) return;
-    Object.assign(p, { vorlage: e.vorlage, plan: null, plaene: {}, groesse: null, gestartet: false, fortschritt: { aktuell: null, stand: {} }, undo: [], notizen: {}, eingabe: '' });
+    Object.assign(p, { vorlage: e.vorlage, plan: null, plaene: {}, groesse: null, gestartet: false, fortschritt: { aktuell: null, stand: {} }, undo: [], notizen: {}, eingabe: '', probe: null });
     if (p.nameAutomatisch && e.vorlage.name) p.name = e.vorlage.name;
     if (e.vorlage.groessen.length === 1) groesseSetzen(p, 0);
     if (await speichern(p)) location.replace('#/' + zielFuer(p));
@@ -640,7 +644,11 @@ seiten.pruefen = async p => {
   if (p.vorlage?.groessen.length > 1) punkte.push(punkt('Größe', h('p', {}, plan.groesse, masse(p, p.groesse) && `: ${masse(p, p.groesse)}`), h('a', { class: 'knopf', href: '#/groesse/' + p.id }, 'Ändern')));
   for (const [k, titel] of [['material', 'Garn und Material'], ['nadeln', 'Nadeln'], ['maschenprobe', 'Maschenprobe']]) {
     punkte.push(punkt(titel, plan[k].length ? h('ul', {}, plan[k].map(e => h('li', {}, e.text))) : h('p', { class: 'klein' }, 'Dazu steht nichts in der Anleitung.'),
-      knopf('Ändern', () => gruppeBearbeiten(plan, k, titel, aendern), '', { 'aria-label': `${titel} ändern` })));
+      knopf('Ändern', () => gruppeBearbeiten(plan, k, titel, async geaendert => {
+        await aendern();
+        if (geaendert && k !== 'maschenprobe') melde('Anderes Garn oder andere Nadeln? Vergleiche deine Maschenprobe.', { text: 'Vergleichen', fn: () => gehe('probe/' + p.id) });
+      }), '', { 'aria-label': `${titel} ändern` })));
+    if (k === 'maschenprobe') punkte.at(-1).append(h('div', { class: 'probezeile' }, probeKurz(p) && h('p', {}, h('strong', {}, probeKurz(p))), h('a', { class: 'knopf breit', href: '#/probe/' + p.id }, 'Mit meiner Probe vergleichen')));
   }
   const ok = x => knopf('Passt so', () => { x.pruefen = false; aendern(); });
   const unklar = [
@@ -665,17 +673,103 @@ seiten.pruefen = async p => {
 };
 seiten.pruefen.brauchtProjekt = true;
 
+// ----- Maschenproben-Vergleich -----
+
+const dezimal = z => z.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+/** Alle Werte für den Vergleich; aus der Anleitung gelesene Zahlen lassen sich überschreiben */
+function probeWerte(p) {
+  const gelesen = liesProbe(p.plan.maschenprobe.map(e => e.text)), e = p.probe || {};
+  const cm = e.cm || 10, je10 = x => (x ? x * 10 / cm : null);
+  return { anl: { m: e.anlM ?? gelesen.m, r: e.anlR ?? gelesen.r }, eigen: { m: je10(e.m), r: je10(e.r) }, cm, nadel: e.nadel ?? null };
+}
+function probeErgebnis(p) {
+  const w = probeWerte(p);
+  return { w, v: vergleiche(w.anl, w.eigen, (p.vorlage?.groessen || []).map((g, i) => masse(p, i)), p.groesse ?? 0, w.nadel) };
+}
+/** Ein Satz für die Übersicht, null ohne eigene Probe */
+function probeKurz(p) {
+  const { v } = probeErgebnis(p);
+  if (!v.breite) return null;
+  const teil = (x, mehr, weniger) => x && x.stufe !== 'passt' && `etwa ${Math.abs(x.prozent)} % ${x.prozent > 0 ? mehr : weniger}`;
+  const teile = [teil(v.breite, 'breiter', 'schmaler'), teil(v.hoehe, 'höher', 'niedriger')].filter(Boolean);
+  return teile.length ? `Mit deiner Probe wird es ${teile.join(' und ')}.` : 'Deine Probe passt zur Anleitung.';
+}
+
+seiten.probe = async p => {
+  if (!p.plan) { gehe(zielFuer(p)); return null; }
+  const w = probeWerte(p), e = p.probe || {};
+  const text = x => (x ? String(x).replace('.', ',') : '');
+  const f = (name, wert, eig) => feld(name, text(wert), { inputmode: 'decimal', autocomplete: 'off', ...eig });
+  const anlM = f('Maschen', w.anl.m), anlR = f('Reihen', w.anl.r);
+  const m = f('Maschen', e.m), r = f('Reihen', e.r), cm = f('gezählt auf … cm', e.cm || 10), nadel = f('Nadel in mm', e.nadel);
+  const ergebnis = h('div', { class: 'probeergebnis', 'aria-live': 'polite' });
+  const lies = x => { const t = x.ein.value.trim().replace(',', '.'); return t === '' ? null : /^\d+(\.\d+)?$/.test(t) && Number(t) > 0 && Number(t) < 1000 ? Number(t) : undefined; };
+  const satz = (x, mass, mehr, weniger, viel, wenig) => {
+    if (x.stufe === 'passt') return h('p', {}, h('strong', {}, `${mass}: passt. `), 'Der Unterschied ist so klein, dass du nichts ändern musst.');
+    return h('p', {}, h('strong', {}, `${mass}: etwa ${Math.abs(x.prozent)} % ${x.prozent > 0 ? mehr : weniger}. `), `Du hast auf 10 cm ${dezimal(Math.abs(x.diff))} ${x.diff > 0 ? viel : wenig} als die Anleitung.`);
+  };
+  const zeichne = () => {
+    const { v } = probeErgebnis(p);
+    if (!v.breite) { ergebnis.replaceChildren(h('p', { class: 'klein' }, probeWerte(p).anl.m ? 'Trage deine Maschen ein, dann erscheint hier das Ergebnis.' : 'In der Anleitung finde ich keine Maschenprobe. Trage sie oben ein, wenn du sie kennst.')); return; }
+    const alles = [v.breite, v.hoehe].filter(Boolean);
+    const schlimm = v.breite.stufe === 'stark' ? 'stark' : alles.every(x => x.stufe === 'passt') ? 'passt' : 'leicht';
+    const tipps = [];
+    if (v.nadeltipp) {
+      const t = v.nadeltipp;
+      tipps.push(h('li', {}, h('strong', {}, `Nimm eine ${t.dicker ? 'dickere' : 'dünnere'} Nadel`), t.neu ? `, zum Beispiel ${dezimal(t.neu)} mm` : `, etwa ${dezimal(t.schritt)} mm ${t.dicker ? 'mehr' : 'weniger'}`, '. Das ist eine Faustregel, stricke danach eine neue Probe.'));
+    }
+    if (v.andereGroesse) {
+      const g = p.vorlage.groessen[v.andereGroesse.index];
+      tipps.push(h('li', {}, h('strong', {}, `Oder stricke Größe ${g}. `), `Mit deiner Probe hat sie beim Maß ${v.andereGroesse.name} etwa ${dezimal(v.andereGroesse.breite)} cm, gewünscht sind ${dezimal(v.andereGroesse.ziel)} cm. Prüfe auch die Höhe.`, ' ', h('a', { href: '#/groesse/' + p.id }, 'Zur Größenauswahl')));
+    }
+    if (v.breite.stufe === 'passt' && v.hoehe && v.hoehe.stufe !== 'passt') tipps.push(h('li', {}, 'Die Breite stimmt, deshalb brauchst du keine andere Nadel. Miss bei Schritten mit fester Reihenzahl nach und stricke lieber nach Zentimetern.'));
+    ergebnis.replaceChildren(...[
+      h('h2', { class: 'urteil ' + schlimm }, { passt: '✓ Passt, du kannst loslegen', leicht: 'Kleine Abweichung', stark: 'Große Abweichung' }[schlimm]),
+      satz(v.breite, 'Breite', 'breiter', 'schmaler', 'Maschen mehr', 'Maschen weniger'),
+      v.hoehe ? satz(v.hoehe, 'Höhe', 'höher', 'niedriger', 'Reihen mehr', 'Reihen weniger') : h('p', { class: 'klein' }, 'Für die Höhe fehlt eine Reihenzahl.'),
+      v.umgerechnet.length ? h('table', { class: 'masstabelle' }, h('thead', {}, h('tr', {}, h('th', {}, p.vorlage?.groessen.length > 1 ? `Größe ${p.plan.groesse}` : 'Maß'), h('th', {}, 'Anleitung'), h('th', {}, 'Bei dir'))),
+        h('tbody', {}, v.umgerechnet.map(x => h('tr', {}, h('td', {}, x.name), h('td', {}, dezimal(x.von) + (x.bis ? `–${dezimal(x.bis)}` : '') + ' cm'), h('td', {}, h('strong', {}, dezimal(x.neuVon) + (x.neuBis ? `–${dezimal(x.neuBis)}` : '') + ' cm'))))))
+        : h('p', {}, `Zum Beispiel werden aus 50 cm Breite ${dezimal(50 * v.breite.faktor)} cm.`),
+      tipps.length && h('h3', {}, 'Was du tun kannst'), tipps.length && h('ul', {}, tipps),
+      v.hoehe && v.hoehe.stufe !== 'passt' && h('p', { class: 'klein' }, 'Die Höhe weicht nur dort ab, wo die Anleitung Reihen vorgibt. Schritte wie „stricken bis 40 cm“ stimmen trotzdem.'),
+    ].filter(Boolean));
+  };
+  const fehler = h('p', { class: 'fehler', role: 'alert' });
+  const lesen = () => {
+    const l = [anlM, anlR, m, r, cm, nadel].map(lies);
+    fehler.textContent = l.includes(undefined) ? 'Bitte nur Zahlen eintragen, zum Beispiel 21 oder 21,5.' : '';
+    if (l.includes(undefined)) { ergebnis.replaceChildren(); return; }
+    const g = liesProbe(p.plan.maschenprobe.map(x => x.text));
+    p.probe = { anlM: l[0] === g.m ? null : l[0], anlR: l[1] === g.r ? null : l[1], m: l[2], r: l[3], cm: l[4] || 10, nadel: l[5] };
+    speichern(p);
+    zeichne();
+  };
+  zeichne();
+  const nadelAnl = liesNadel(p.plan.nadeln.map(x => x.text));
+  const seite = h('main', { oninput: lesen },
+    h('section', { class: 'block' }, h('h2', {}, 'Laut Anleitung, auf 10 cm'),
+      p.plan.maschenprobe.length > 0 && h('p', { class: 'klein' }, p.plan.maschenprobe.map(x => x.text).join(' · ')),
+      h('div', { class: 'doppelt' }, anlM, anlR), nadelAnl && h('p', { class: 'klein' }, `Nadel laut Anleitung: ${dezimal(nadelAnl)} mm`)),
+    h('section', { class: 'block' }, h('h2', {}, 'Meine Probe'),
+      h('p', { class: 'klein' }, 'Stricke ein Stück von etwa 15 x 15 cm im Muster der Maschenprobe, wasche und trockne es wie das fertige Teil und zähle in der Mitte.'),
+      h('div', { class: 'doppelt' }, m, r), h('div', { class: 'doppelt' }, cm, nadel)),
+    fehler, ergebnis,
+    h('p', { class: 'klein' }, 'Die Maschenzahlen der Anleitung ändert die App nicht.'));
+  return [kopf('Maschenprobe vergleichen', p.gestartet ? 'stricken/' + p.id : 'pruefen/' + p.id), seite];
+};
+seiten.probe.brauchtProjekt = true;
+
 /** Garn, Nadeln oder Maschenprobe als einfacher Text, eine Angabe pro Zeile */
 function gruppeBearbeiten(plan, k, titel, fertig) {
   return fenster(titel, zu => {
     const t = feld('Eine Angabe pro Zeile', plan[k].map(e => e.text.replace(/\s*\n\s*/g, ' ')).join('\n'), { mehrzeilig: true, rows: 7 });
     return [t, knopf('Speichern', () => {
-      const alt = [...plan[k]];
+      const alt = [...plan[k]], vorher = alt.map(e => e.text).join('\n');
       plan[k] = t.ein.value.split('\n').map(z => z.trim()).filter(Boolean).map(text => {
         const i = alt.findIndex(e => e.text.replace(/\s*\n\s*/g, ' ') === text);
         return i >= 0 ? alt.splice(i, 1)[0] : { text, pruefen: false, pruefenGrund: '' };
       });
-      zu(); fertig();
+      zu(); fertig(vorher !== plan[k].map(e => e.text).join('\n'));
     }, 'haupt breit')];
   });
 }
@@ -957,6 +1051,7 @@ function strickmenue(p) {
       p.plan.groesse && p.vorlage?.groessen.length > 1 && h('p', {}, 'Größe ' + p.plan.groesse, masse(p, p.groesse) && `: ${masse(p, p.groesse)}`),
       LISTEN.map(([k, titel]) => p.plan[k].length > 0 && [h('h3', {}, titel), h('ul', {}, p.plan[k].map(e => h('li', {}, e.text, e.pruefen && pruefHinweis(e.pruefenGrund))))]),
       !LISTEN.some(([k]) => p.plan[k].length) && h('p', {}, 'Dazu ist nichts eingetragen.')])],
+    ['Maschenprobe vergleichen', () => gehe('probe/' + p.id)],
     fs.aktuellerSchritt(p) && ['Diesen Schritt ändern', () => {
       const s = fs.aktuellerSchritt(p), a = p.plan.abschnitte.find(x => x.schritte.includes(s));
       schrittBearbeiten(s, async neu => { a.schritte[a.schritte.indexOf(s)] = neu; fs.abgleichen(p); if (await speichern(p)) neuZeichnen(); });

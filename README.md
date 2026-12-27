@@ -77,6 +77,10 @@ Meldet die App Fehler, tippe auf **Fehlerliste für Claude kopieren** und füge 
 
 Die Anleitung geht dabei an Claude, weil du sie selbst in den Chat stellst. Die App selbst verschickt nichts.
 
+## Anderes Garn oder andere Nadeln
+
+Stricke eine Maschenprobe und tippe unter **Kurz prüfen** auf **Mit meiner Probe vergleichen**, oder beim Stricken im Menü auf **Maschenprobe vergleichen**. Die App zeigt, wie groß das fertige Teil wird, und schlägt eine andere Nadel oder Größe vor. Die Maschenzahlen der Anleitung ändert sie nicht.
+
 ## Beim Stricken
 
 - **+** tippst du, wenn eine Reihe **fertig** ist. Nach der letzten Reihe kommt von selbst der nächste Schritt.
@@ -108,7 +112,7 @@ Mit **Backup einspielen** holst du alles zurück, auch auf einem anderen Gerät.
 
 ## App später ändern
 
-Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v5`, zum Beispiel auf `maschenplan-v6`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
+Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v6`, zum Beispiel auf `maschenplan-v7`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
 
 ## Dateien
 
@@ -121,6 +125,7 @@ Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erh
 | `glossar.js` | Abkürzungen |
 | `daten.js` | Speicherung und Backup |
 | `original.js` | Anzeige von PDF und Fotos |
+| `probe.js` | Maschenproben vergleichen |
 | `beispiel.js` | Beispielmütze |
 | `sw.js`, `manifest.webmanifest`, `icon-….png` | Offline-Nutzung und Installation |
 | `pdf.min.js`, `pdf.worker.min.js`, `pdfjs-lizenz.txt` | PDF.js 4.10.38 von Mozilla, Apache-Lizenz 2.0 |

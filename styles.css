@@ -87,6 +87,11 @@ blockquote { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--linie
 .fotowahl { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; } .fotowahl button { border: 2px solid var(--linie); border-radius: 14px; padding: 0; overflow: hidden; background: none; cursor: pointer; } .fotowahl img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 .zuletzt { font-size: .9375rem; color: var(--leise); } .zuletzt strong { color: var(--tinte); } .leiste .zuletzt { text-align: center; text-wrap: balance; }
 
+/* Maschenprobe */
+.probezeile { order: 4; grid-column: 1 / -1; display: grid; gap: .6rem; } .probeergebnis { display: grid; gap: .7rem; grid-template-columns: minmax(0, 1fr); } .probeergebnis:empty { display: none; } .probeergebnis li + li { margin-top: .5rem; } .probeergebnis a { color: var(--beere); display: inline-block; padding: .5rem 0; }
+.urteil { padding: .8rem 1rem; border-radius: 14px; background: var(--warn-grund); color: var(--warn); } .urteil.passt { background: var(--moos); color: var(--flaeche); } .urteil.stark { background: var(--gefahr); color: var(--flaeche); }
+.masstabelle { width: 100%; border-collapse: collapse; background: var(--flaeche); border-radius: 14px; font-variant-numeric: tabular-nums; } .masstabelle :is(th, td) { padding: .6rem .8rem; text-align: left; border-bottom: 1px solid var(--linie); } .masstabelle tr:last-child td { border: 0; }
+
 /* Strickansicht */
 .strickkopf { display: grid; gap: .5rem; grid-template-columns: minmax(0, 1fr); } .kopfzeile { display: flex; align-items: center; gap: .5rem; } .kopfzeile h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.0625rem; }
 .abschnitt { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem .8rem; } .abschnitt .balken { width: 100%; }
