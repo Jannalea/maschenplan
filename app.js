@@ -343,6 +343,7 @@ async function projektkarte(p) {
         p.gestartet && zuletztZeile(p)),
       knopf('⋯', () => projektmenue(p), 'rund', { 'aria-label': `Menü für ${p.name}` })),
     p.gestartet && zeichne(p),
+    p.gestartet && p.plan.abschnitte.length > 1 && knaeuelreihe(p),
     p.gestartet && h('div', { class: 'karte-balken' }, balken(stand, 'Fortschritt'), h('span', {}, stand.prozent + ' %')),
     h('a', { class: 'knopf haupt breit', href: '#/' + zielFuer(p) }, knopfText));
 }
@@ -1038,7 +1039,7 @@ function hakenliste(p, s, n, z, tun) {
     };
     return h('li', {}, h('button', { type: 'button', class: 'hakenzeile' + (fertig ? ' fertig' : dran ? ' dran' : ''), 'aria-current': dran ? 'step' : null, 'aria-label': `${e} ${i + 1}, ${fertig ? 'erledigt' : dran ? 'jetzt dran' : 'offen'}`, onclick: antippen },
       h('span', { class: 'kreis', 'aria-hidden': 'true' }, fertig ? '✓' : ''), h('span', { class: 'nummer' }, String(i + 1)),
-      h('span', { class: 'stichworte' }, dran ? 'Jetzt' : fs.stichworte(s, i))));
+      h('span', { class: 'stichworte' }, fs.stichworte(s, i) || (dran ? 'Jetzt' : ''))));
   };
   const muster = fs.musterText(s, n);
   return h('div', { class: 'hakenliste' },
@@ -1076,6 +1077,14 @@ function zeichnungWaehlen(p) {
         h('option', { value: '', selected: !p.form }, 'Automatisch erkennen'), Object.entries(FORMEN).map(([k, t]) => h('option', { value: k, selected: p.form === k }, t)))));
   }).then(neuZeichnen);
 }
+
+/** Ein Wollknäuel für jedes fertige Teil */
+function knaeuelreihe(p) {
+  const fertig = new Set(fs.fertigeTeile(p));
+  return h('div', { class: 'knaeuelreihe', role: 'img', 'aria-label': `${fertig.size} von ${p.plan.abschnitte.length} Teilen fertig` },
+    p.plan.abschnitte.map((a, i) => h('span', { class: 'knaeuel' + (fertig.has(a) ? ' voll' : ''), style: `--wolle:${KNAEUEL[i % KNAEUEL.length]}` })));
+}
+const KNAEUEL = ['#b5475f', '#d08a3c', '#6f8a4e', '#3f7f8c', '#7a5aa0', '#c46a8f', '#4d6fae', '#a0793d'];
 
 function markiererRegen() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;

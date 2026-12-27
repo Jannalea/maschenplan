@@ -84,7 +84,7 @@ Stricke eine Maschenprobe und tippe vor dem Start oder beim Stricken im Menü au
 ## Beim Stricken
 
 - Tippe auf **✓**, wenn eine Reihe **fertig** ist. Du kannst auch direkt in der Liste abhaken. Vergessen? Tippe auf die letzte fertige Reihe, dann werden alle davor mit abgehakt. Ein Tipp auf eine erledigte Reihe öffnet sie wieder.
-- Das Projekt ist in 2 bis 8 große Teile gegliedert. Ist ein Teil fertig, färbt es sich in der Zeichnung deines Strickstücks ein. Du siehst sie dann und immer auf der Startseite. Die Garnfarbe wählst du vor dem Start, ändern kannst du sie im Menü unter **Zeichnung und Farbe**.
+- Das Projekt ist in 2 bis 8 große Teile gegliedert. Ist ein Teil fertig, färbt es sich in der Zeichnung deines Strickstücks ein. Du siehst sie dann und immer auf der Startseite. Dort gibt es auch ein Wollknäuel für jedes fertige Teil. Die Garnfarbe wählst du vor dem Start, ändern kannst du sie im Menü unter **Zeichnung und Farbe**.
 - Über den Tasten steht, was du zuletzt abgehakt hast und wann.
 - Im roten Kasten **Jetzt** steht immer, was in dieser Reihe zu tun ist. Beim ersten Mal ausführlich, danach kurz.
 - Notizen schreibst du im Menü unter **Notiz zu dieser Aufgabe**. Dort steht auch das **Glossar**.
@@ -116,7 +116,7 @@ Mit **Backup einspielen** holst du alles zurück, auch auf einem anderen Gerät.
 
 ## App später ändern
 
-Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v14`, zum Beispiel auf `maschenplan-v15`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
+Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v15`, zum Beispiel auf `maschenplan-v16`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
 
 ## Dateien
 
