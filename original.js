@@ -16,6 +16,76 @@ export async function oeffnePdf(daten) {
   return lib.getDocument({ data: new Uint8Array(daten.slice(0)), isEvalSupported: false }).promise;
 }
 
+/** Sucht in einem PDF nach echten Fotos (keine Logos, Textscans oder Strickschriften). Das beste zuerst. */
+export async function fotosAusPdf(daten) {
+  const lib = await ladePdfjs();
+  const pdf = await oeffnePdf(daten);
+  const funde = [], gesehen = new Set();
+  try {
+    for (let nr = 1; nr <= Math.min(pdf.numPages, 10); nr++) {
+      const seite = await pdf.getPage(nr);
+      const ops = await seite.getOperatorList();
+      for (let i = 0; i < ops.fnArray.length; i++) {
+        if (ops.fnArray[i] !== lib.OPS.paintImageXObject) continue;
+        const id = ops.argsArray[i][0];
+        const kennung = id.startsWith('g_') ? id : nr + id;
+        if (gesehen.has(kennung)) continue;
+        gesehen.add(kennung);
+        const bild = await new Promise(ok => {
+          const warte = setTimeout(() => ok(null), 5000);
+          (id.startsWith('g_') ? seite.commonObjs : seite.objs).get(id, b => { clearTimeout(warte); ok(b); });
+        });
+        const c = bild && alsLeinwand(bild);
+        if (c && istFoto(c)) funde.push({ c, punkte: c.width * c.height * (nr === 1 ? 2 : 1) });
+      }
+      seite.cleanup();
+      funde.sort((a, b) => b.punkte - a.punkte);
+      funde.splice(6);
+    }
+    const blobs = [];
+    for (const f of funde) blobs.push(await new Promise(ok => f.c.toBlob(ok, 'image/jpeg', 0.88)));
+    return blobs.filter(Boolean);
+  } finally { pdf.destroy(); }
+}
+
+function alsLeinwand({ width: w, height: h, bitmap, data, kind }) {
+  if (Math.min(w, h) < 180 || Math.max(w, h) / Math.min(w, h) > 2.6) return null; // Logo, Linie oder Streifen
+  let quelle = bitmap;
+  if (!quelle) {
+    if (!data || (kind !== 2 && kind !== 3)) return null; // 1-Bit-Bilder sind keine Fotos
+    const roh = new ImageData(w, h);
+    if (kind === 3) roh.data.set(data.subarray(0, w * h * 4));
+    else for (let i = 0, j = 0; j < w * h * 4; i += 3, j += 4) { roh.data[j] = data[i]; roh.data[j + 1] = data[i + 1]; roh.data[j + 2] = data[i + 2]; roh.data[j + 3] = 255; }
+    quelle = document.createElement('canvas');
+    quelle.width = w; quelle.height = h;
+    quelle.getContext('2d').putImageData(roh, 0, 0);
+  }
+  const f = Math.min(1, 900 / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.round(w * f); c.height = Math.round(h * f);
+  const z = c.getContext('2d');
+  z.fillStyle = '#fff'; z.fillRect(0, 0, c.width, c.height);
+  z.drawImage(quelle, 0, 0, c.width, c.height);
+  return c;
+}
+
+/** Fotos haben viele Farbtöne und wenig reines Weiß. Text und Strickschriften nicht. */
+function istFoto(c) {
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  const toene = new Map();
+  let weiss = 0, n = 0;
+  const schritt = Math.max(1, Math.floor(c.width * c.height / 4000));
+  for (let i = 0; i < c.width * c.height; i += schritt) {
+    const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+    n++;
+    if (r > 238 && g > 238 && b > 238) weiss++;
+    const t = (r >> 4) << 8 | (g >> 4) << 4 | b >> 4;
+    toene.set(t, (toene.get(t) || 0) + 1);
+  }
+  // Nur Töne zählen, die mehrfach vorkommen; Kantenglättung von Schrift erzeugt einzelne Ausreißer
+  const viele = [...toene.values()].filter(x => x >= 3).length;
+  return weiss / n < 0.75 && viele >= 14;
+}
+
 const el = (tag, klasse, text) => {
   const e = document.createElement(tag);
   if (klasse) e.className = klasse;

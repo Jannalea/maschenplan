@@ -3,7 +3,7 @@ import * as db from './daten.js';
 import { pruefeAnleitung, planFuerGroesse, bauePrompt } from './format.js';
 import * as fs from './fortschritt.js';
 import { ALLGEMEIN, baueLexikon, findeKuerzel } from './glossar.js';
-import { zeigeOriginal, oeffnePdf } from './original.js';
+import { zeigeOriginal, oeffnePdf, fotosAusPdf } from './original.js';
 import { beispielAnlegen } from './beispiel.js';
 
 const app = document.getElementById('app');
@@ -139,6 +139,41 @@ async function setzeFoto(p, datei) {
   if (alt) await db.loescheDatei(alt);
   return true;
 }
+/** Alle Fotos aus den PDFs des Projekts, das beste zuerst */
+async function fotosAusAnleitung(p) {
+  const l = [];
+  for (const d of p.dateien.filter(x => x.typ === 'application/pdf')) {
+    try { const f = await db.holeDatei(d.id); if (f) l.push(...await fotosAusPdf(f.daten)); } catch (e) { console.warn('Kein Foto lesbar', e); }
+  }
+  return l;
+}
+async function fotoAuswaehlen(p) {
+  melde('Ich suche Fotos in der Anleitung …');
+  const fotos = await fotosAusAnleitung(p);
+  if (!fotos.length) { melde('In der Anleitung ist kein Foto, das ich herauslösen kann.'); return; }
+  const urls = fotos.map(f => URL.createObjectURL(f));
+  const i = await fenster('Welches Foto?', zu => h('div', { class: 'fotowahl' }, urls.map((u, k) => h('button', { type: 'button', 'aria-label': `Foto ${k + 1}`, onclick: () => zu(k) }, h('img', { src: u, alt: '' })))));
+  urls.forEach(u => URL.revokeObjectURL(u));
+  if (i !== undefined && await setzeFoto(p, fotos[i])) melde('Foto gespeichert.');
+}
+/** Zeitpunkt in Alltagssprache */
+function wann(zeit) {
+  const d = new Date(zeit), min = Math.floor((Date.now() - zeit) / 60000);
+  const uhr = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+  if (min < 1) return `gerade eben, ${uhr}`;
+  if (min < 60) return `vor ${min} Min., ${uhr}`;
+  const tag = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const tage = Math.round((tag(new Date()) - tag(d)) / 86400000);
+  if (tage === 0) return `heute, ${uhr}`;
+  if (tage === 1) return `gestern, ${uhr}`;
+  return `${d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric' })}, ${uhr}`;
+}
+const zuletztZeile = p => {
+  const l = fs.zuletztAbgehakt(p);
+  return l && h('p', { class: 'zuletzt' }, 'Zuletzt abgehakt: ', h('strong', {}, l.text), ' · ', h('time', { 'data-zeit': l.zeit }, wann(l.zeit)));
+};
+setInterval(() => document.querySelectorAll('time[data-zeit]').forEach(t => { t.textContent = wann(Number(t.dataset.zeit)); }), 20000);
+
 /** Original-Dateien prüfen und speichern. Gibt Fehlertexte zurück. */
 async function dateienHinzufuegen(p, dateien) {
   const fehler = [];
@@ -257,7 +292,7 @@ async function zeigeSeite() {
 }
 const neuZeichnen = async () => { const y = scrollY; await zeigeSeite(); scrollTo(0, y); };
 
-const zielFuer = p => (!p.vorlage && !p.plan ? 'einlesen/' : !p.plan ? 'groesse/' : !p.gestartet ? 'pruefen/' : 'stricken/') + p.id;
+const zielFuer = p => (!p.vorlage && !p.plan ? 'einlesen/' : !p.plan ? 'groesse/' : !p.gestartet ? (p.vorlage ? 'pruefen/' : 'alles/') : 'stricken/') + p.id;
 
 // ----- Startseite -----
 
@@ -297,7 +332,8 @@ async function projektkarte(p) {
       h('div', { class: 'karte-text' },
         h('h2', {}, p.name),
         p.plan && p.vorlage?.groessen.length > 1 && h('p', { class: 'klein' }, 'Größe ' + p.plan.groesse),
-        h('p', {}, zeile)),
+        h('p', {}, zeile),
+        p.gestartet && zuletztZeile(p)),
       knopf('⋯', () => projektmenue(p), 'rund', { 'aria-label': `Menü für ${p.name}` })),
     p.gestartet && h('div', { class: 'karte-balken' }, balken(stand, 'Fortschritt'), h('span', {}, stand.prozent + ' %')),
     h('a', { class: 'knopf haupt breit', href: '#/' + zielFuer(p) }, knopfText));
@@ -340,6 +376,7 @@ async function projektBearbeiten(p) {
       name,
       h('div', { class: 'knopfreihe' },
         dateiwahl(p.fotoId ? 'Foto ersetzen' : 'Foto hinzufügen', { accept: 'image/*' }, async ([d]) => { if (await setzeFoto(p, d)) melde('Foto gespeichert.'); }),
+        p.dateien.some(d => d.typ === 'application/pdf') && knopf('Foto aus der Anleitung', () => fotoAuswaehlen(p)),
         p.fotoId && knopf('Foto entfernen', async e => { const id = p.fotoId; e.target.remove(); p.fotoId = null; if (await speichern(p)) await db.loescheDatei(id); })),
       h('h3', {}, 'Original-Dateien'), liste,
       dateiwahl('PDF oder Fotos hinzufügen', { accept: ORIGINAL_ARTEN, multiple: true }, async l => {
@@ -390,13 +427,20 @@ seiten.neu = async () => {
     }
     if (!await speichern(p)) { laeuft = false; return; }
     if (foto) await setzeFoto(p, foto);
+    else if (p.dateien.some(d => d.typ === 'application/pdf')) {
+      melde('Ich suche ein Foto in der Anleitung …');
+      const [bestes] = await fotosAusAnleitung(p);
+      if (bestes && await setzeFoto(p, bestes)) melde('Foto aus der Anleitung übernommen.');
+      else document.getElementById('meldungen').replaceChildren();
+    }
     navigator.storage?.persist?.();
     location.replace('#/' + zielFuer(p));
   };
   return [
     kopf('Neues Projekt', ''),
     h('main', {}, name,
-      h('div', { class: 'zeile' }, dateiwahl('Foto fürs Projekt (freiwillig)', { accept: 'image/*' }, async ([d]) => { foto = d; fotoName.textContent = d.name; }), fotoName),
+      h('div', { class: 'zeile' }, dateiwahl('Eigenes Foto (freiwillig)', { accept: 'image/*' }, async ([d]) => { foto = d; fotoName.textContent = d.name; }), fotoName),
+      h('p', { class: 'klein' }, 'Ohne eigenes Foto nehme ich eines aus dem PDF, wenn dort eines ist.'),
       h('h2', {}, 'Anleitung'),
       h('div', { class: 'knopfreihe' },
         dateiwahl('PDF oder Bilder wählen', { accept: ORIGINAL_ARTEN, multiple: true }, l => { dateien.push(...l); zeichne(); }),
@@ -511,12 +555,73 @@ function kurzinfo(s) {
 const maschen = n => `${n} ${n === 1 ? 'Masche' : 'Maschen'}`;
 const detailName = (s, d) => `${s.einheit || 'Reihe'} ${d.reihe}${d.wiederholung ? `, Wiederholung ${d.wiederholung}` : s.wiederholungen > 1 ? ' (jedes Mal)' : ''}`;
 
+async function losstricken(p) {
+  const plan = p.plan, offen = offenePruefungen(plan);
+  if (!fs.alleSchritte(plan).length) { melde('Es gibt noch keinen Schritt. Lege mit „+ Schritt“ einen an.'); return; }
+  if (!p.gestartet && offen && !await frage('Trotzdem loslegen?', `${offen === 1 ? 'Eine Stelle ist' : offen + ' Stellen sind'} noch unklar. Bei den betroffenen Schritten erscheint der Hinweis beim Stricken noch einmal.`, 'Losstricken')) return;
+  plan.abschnitte = plan.abschnitte.filter(a => a.schritte.length);
+  p.gestartet = true;
+  fs.abgleichen(p);
+  if (await speichern(p)) location.replace('#/stricken/' + p.id);
+}
+
+// Kurze Prüfung: höchstens 10 Punkte, nur das Wichtigste und unklare Stellen
+const HOECHSTENS = 10;
 seiten.pruefen = async p => {
   if (!p.plan) { gehe(zielFuer(p)); return null; }
   const plan = p.plan;
   const aendern = async () => { fs.abgleichen(p); if (await speichern(p)) await neuZeichnen(); };
+  const punkt = (titel, inhalt, ...knoepfe) => h('li', { class: 'pruefpunkt' }, h('h3', {}, titel), inhalt, h('div', { class: 'knopfreihe' }, knoepfe));
+  const punkte = [];
+  if (p.vorlage?.groessen.length > 1) punkte.push(punkt('Größe', h('p', {}, plan.groesse), h('a', { class: 'knopf', href: '#/groesse/' + p.id }, 'Ändern')));
+  for (const [k, titel] of [['material', 'Garn und Material'], ['nadeln', 'Nadeln'], ['maschenprobe', 'Maschenprobe']]) {
+    punkte.push(punkt(titel, plan[k].length ? h('ul', {}, plan[k].map(e => h('li', {}, e.text))) : h('p', { class: 'klein' }, 'Dazu steht nichts in der Anleitung.'),
+      knopf('Ändern', () => gruppeBearbeiten(plan, k, titel, aendern), '', { 'aria-label': `${titel} ändern` })));
+  }
+  const ok = x => knopf('Passt so', () => { x.pruefen = false; aendern(); });
+  const unklar = [
+    ...['material', 'nadeln', 'maschenprobe'].flatMap(k => plan[k].map((e, i) => [e, e.text, null, () => eintragBearbeiten(plan[k], i, 'Eintrag', aendern)])),
+    ...plan.abschnitte.flatMap(a => a.schritte.map((s, i) => [s, s.titel, s, () => schrittBearbeiten(s, neu => { a.schritte[i] = neu; aendern(); })])),
+    ...plan.abkuerzungen.map((a, i) => [a, `Abkürzung „${a.kuerzel}“`, null, () => kuerzelBearbeiten(plan.abkuerzungen, i, aendern)]),
+    ...plan.hinweise.map((e, i) => [e, e.text, null, () => eintragBearbeiten(plan.hinweise, i, 'Hinweis', aendern)]),
+  ].filter(([x]) => x.pruefen);
+  const gezeigt = unklar.slice(0, HOECHSTENS - punkte.length), rest = unklar.length - gezeigt.length;
+  return [
+    kopf('Kurz prüfen', p.gestartet ? 'stricken/' + p.id : ''),
+    h('main', {},
+      h('p', {}, unklar.length ? 'Stimmen diese Angaben? Unklare Stellen stehen darunter.' : 'Stimmen diese Angaben? Unklare Stellen gibt es nicht.'),
+      h('ul', { class: 'pruefpunkte' }, punkte),
+      gezeigt.length > 0 && h('h2', {}, 'Unklare Stellen'),
+      gezeigt.length > 0 && h('ul', { class: 'pruefpunkte' }, gezeigt.map(([x, titel, s, bearbeiten]) => punkt(titel, [
+        pruefHinweis(x.pruefenGrund), s && s.was !== s.titel && h('p', {}, s.was), s?.original && h('blockquote', {}, s.original)], ok(x), knopf('Ändern', bearbeiten)))),
+      rest > 0 && h('p', { class: 'klein' }, `${rest === 1 ? 'Eine weitere unklare Stelle ist' : rest + ' weitere unklare Stellen sind'} hier nicht aufgeführt. Sie rücken nach, sobald du oben etwas erledigst. Bei Schritten siehst du den Hinweis auch beim Stricken.`),
+      knopf(p.gestartet ? 'Fertig, zurück zum Stricken' : 'Losstricken', () => losstricken(p), 'haupt breit'),
+      h('div', { class: 'knopfreihe werkzeuge' }, knopf('Original ansehen', () => zeigeOriginal(p)), h('a', { class: 'knopf', href: '#/alles/' + p.id }, 'Alle Schritte ansehen'))),
+  ];
+};
+seiten.pruefen.brauchtProjekt = true;
+
+/** Garn, Nadeln oder Maschenprobe als einfacher Text, eine Angabe pro Zeile */
+function gruppeBearbeiten(plan, k, titel, fertig) {
+  return fenster(titel, zu => {
+    const t = feld('Eine Angabe pro Zeile', plan[k].map(e => e.text.replace(/\s*\n\s*/g, ' ')).join('\n'), { mehrzeilig: true, rows: 7 });
+    return [t, knopf('Speichern', () => {
+      const alt = [...plan[k]];
+      plan[k] = t.ein.value.split('\n').map(z => z.trim()).filter(Boolean).map(text => {
+        const i = alt.findIndex(e => e.text.replace(/\s*\n\s*/g, ' ') === text);
+        return i >= 0 ? alt.splice(i, 1)[0] : { text, pruefen: false, pruefenGrund: '' };
+      });
+      zu(); fertig();
+    }, 'haupt breit')];
+  });
+}
+
+seiten.alles = async p => {
+  if (!p.plan) { gehe(zielFuer(p)); return null; }
+  const plan = p.plan;
+  const aendern = async () => { fs.abgleichen(p); if (await speichern(p)) await neuZeichnen(); };
   const verschieben = (liste, i, um) => { const j = i + um; if (j < 0 || j >= liste.length) return; [liste[i], liste[j]] = [liste[j], liste[i]]; aendern(); };
-  const offen = offenePruefungen(plan), anzahl = fs.alleSchritte(plan).length;
+  const offen = offenePruefungen(plan);
   const geprueft = x => x.pruefen && h('div', { class: 'pruefzeile' }, pruefHinweis(x.pruefenGrund), knopf('Ist geprüft', () => { x.pruefen = false; aendern(); }));
   const eintragsliste = ([k, titel]) => h('section', { class: 'pruefblock' }, h('h2', {}, titel),
     !plan[k].length && h('p', { class: 'klein' }, 'Dazu steht nichts in der Anleitung.'),
@@ -524,7 +629,7 @@ seiten.pruefen = async p => {
     knopf('+ Eintrag', () => eintragBearbeiten(plan[k], -1, titel, aendern), 'leise links'));
 
   return [
-    kopf('Prüfen und korrigieren', p.gestartet ? 'stricken/' + p.id : ''),
+    kopf('Alle Schritte', p.gestartet ? 'stricken/' + p.id : p.vorlage ? 'pruefen/' + p.id : ''),
     h('main', {},
       h('p', {}, 'Vergleiche die Zerlegung mit deinem Original. ', offen ? h('strong', {}, offen === 1 ? '1 Stelle ist unklar.' : `${offen} Stellen sind unklar.`) : 'Es sind keine unklaren Stellen markiert.'),
       h('div', { class: 'knopfreihe' },
@@ -556,18 +661,11 @@ seiten.pruefen = async p => {
             knopf('Löschen', async () => { if (await frage('Schritt löschen?', `„${s.titel}“ wird gelöscht.`, 'Löschen', true)) { a.schritte.splice(si, 1); aendern(); } }, 'leise gefahrtext')))),
         knopf('+ Schritt', () => schrittBearbeiten(null, neu => { a.schritte.push(neu); aendern(); }), 'leise links'))),
       knopf('+ Abschnitt', () => textfrage('Neuer Abschnitt', 'Name', '', t => { plan.abschnitte.push({ id: db.neueId(), name: t, schritte: [] }); aendern(); }), 'breit'),
-      knopf(p.gestartet ? 'Fertig, zurück zum Stricken' : 'Losstricken', async () => {
-        if (!anzahl) { melde('Es gibt noch keinen Schritt. Lege mit „+ Schritt“ einen an.'); return; }
-        if (!p.gestartet && offen && !await frage('Trotzdem loslegen?', `${offen === 1 ? 'Eine Stelle ist' : offen + ' Stellen sind'} noch mit „Bitte prüfen“ markiert. Der Hinweis erscheint auch beim Stricken noch einmal.`, 'Losstricken')) return;
-        plan.abschnitte = plan.abschnitte.filter(a => a.schritte.length);
-        p.gestartet = true;
-        fs.abgleichen(p);
-        if (await speichern(p)) location.replace('#/stricken/' + p.id);
-      }, 'haupt breit'),
+      knopf(p.gestartet ? 'Fertig, zurück zum Stricken' : 'Losstricken', () => losstricken(p), 'haupt breit'),
       p.vorlage && h('a', { class: 'knopf leise breit', href: '#/einlesen/' + p.id }, 'Andere Antwort von Claude einfügen')),
   ];
 };
-seiten.pruefen.brauchtProjekt = true;
+seiten.alles.brauchtProjekt = true;
 
 const textfrage = (titel, name, wert, fn) => fenster(titel, zu => {
   const f = feld(name, wert), fehler = h('p', { class: 'fehler', role: 'alert' });
@@ -697,6 +795,7 @@ seiten.stricken = async p => {
       kurzinfo(x) && h('p', { class: 'fakten' }, kurzinfo(x)),
       h('p', {}, mitKuerzeln(x.was, lexikon)),
       x.original && h('blockquote', {}, mitKuerzeln(x.original, lexikon)),
+      erledigt && st.zeit && h('p', { class: 'klein' }, 'Abgehakt: ', h('time', { 'data-zeit': st.zeit }, wann(st.zeit))),
       notiz && h('p', { class: 'notiz' }, 'Notiz: ' + notiz),
       h('div', { class: 'knopfreihe' },
         knopf(erledigt ? 'Wieder öffnen' : 'Hier weitermachen', async () => {
@@ -717,7 +816,7 @@ seiten.stricken = async p => {
     h('summary', {}, `✓ ${fertige.length} ${fertige.length === 1 ? 'erledigter Schritt' : 'erledigte Schritte'}`), fertige.map(x => zeileFuer(x, true)));
 
   if (!s) {
-    return [kopfteil, h('main', {}, h('section', { class: 'aktuell geschafft' }, h('h2', {}, 'Geschafft!'), h('p', { class: 'was' }, `„${p.name}“ ist fertig gestrickt.`),
+    return [kopfteil, h('main', {}, h('section', { class: 'aktuell geschafft' }, h('h2', {}, 'Geschafft!'), h('p', { class: 'was' }, `„${p.name}“ ist fertig gestrickt.`), zuletztZeile(p),
       knopf('Ins Archiv legen', async () => { p.archiviert = true; await speichern(p); gehe(''); }, 'haupt breit')), erledigt)];
   }
 
@@ -743,13 +842,13 @@ seiten.stricken = async p => {
 
   const uebrig = abschnitte.map(a => [a, a.schritte.filter(x => x !== s && !fs.standVon(p, x.id).fertig)]).filter(([, l]) => l.length);
   const leiste = z.zaehler
-    ? h('footer', { class: 'leiste' },
+    ? h('footer', { class: 'leiste' }, zuletztZeile(p),
       h('button', { type: 'button', class: 'stand', 'aria-live': 'polite', onclick: () => stelleEingeben(p, s, tun) }, pos),
       h('div', { class: 'tasten' },
         h('button', { type: 'button', id: 'minus', class: 'taste minus', disabled: n < 1, 'aria-label': 'Eine zurück', onclick: () => tun(() => fs.minus(p)) }, '−'),
         h('button', { type: 'button', id: 'plus', class: 'taste plus', 'aria-label': `${s.reihen ? s.einheit : 'Wiederholung'} fertig, weiterzählen`, onclick: () => tun(() => fs.plus(p)) }, '+')),
       z.offen && knopf('✓ Maß erreicht', () => tun(() => fs.abhaken(p, s.id)), 'haupt breit'))
-    : h('footer', { class: 'leiste' }, h('button', { type: 'button', id: 'haken', class: 'taste plus fertigtaste', onclick: () => tun(() => fs.abhaken(p, s.id)) }, '✓ Erledigt'));
+    : h('footer', { class: 'leiste' }, zuletztZeile(p), h('button', { type: 'button', id: 'haken', class: 'taste plus fertigtaste', onclick: () => tun(() => fs.abhaken(p, s.id)) }, '✓ Erledigt'));
 
   return [kopfteil, h('main', {}, erledigt, karte,
     h('div', { class: 'knopfreihe werkzeuge' }, knopf('Original', () => zeigeOriginal(p, s.seite)), h('a', { class: 'knopf', href: '#/glossar/' + p.id }, 'Glossar')),
@@ -780,7 +879,11 @@ function strickmenue(p) {
       p.plan.groesse && p.vorlage?.groessen.length > 1 && h('p', {}, 'Größe ' + p.plan.groesse),
       LISTEN.map(([k, titel]) => p.plan[k].length > 0 && [h('h3', {}, titel), h('ul', {}, p.plan[k].map(e => h('li', {}, e.text, e.pruefen && pruefHinweis(e.pruefenGrund))))]),
       !LISTEN.some(([k]) => p.plan[k].length) && h('p', {}, 'Dazu ist nichts eingetragen.')])],
-    ['Schritte ändern', () => gehe('pruefen/' + p.id)],
+    fs.aktuellerSchritt(p) && ['Diesen Schritt ändern', () => {
+      const s = fs.aktuellerSchritt(p), a = p.plan.abschnitte.find(x => x.schritte.includes(s));
+      schrittBearbeiten(s, async neu => { a.schritte[a.schritte.indexOf(s)] = neu; fs.abgleichen(p); if (await speichern(p)) neuZeichnen(); });
+    }],
+    ['Alle Schritte ansehen', () => gehe('alles/' + p.id)],
     p.vorlage?.groessen.length > 1 && ['Größe wechseln', () => gehe('groesse/' + p.id)],
     ['Name, Foto und Dateien', () => projektBearbeiten(p)],
     [bildschirmAn() ? 'Bildschirm darf ausgehen' : 'Bildschirm anlassen', () => {

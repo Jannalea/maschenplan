@@ -297,7 +297,7 @@ const PROMPT = `Du zerlegst eine Strickanleitung für die App „Maschenplan“.
 
 Antworte NUR mit einem einzigen JSON-Objekt in einem Code-Block. Kein Text davor oder danach, keine Kommentare im JSON.
 
-WICHTIGSTE REGEL: Erfinde nichts. Was nicht in der Anleitung steht, bleibt null oder leer. Ist etwas unklar, unleserlich, widersprüchlich oder von dir gedeutet, setze "pruefen": true und schreibe in "pruefenGrund" kurz, was geprüft werden muss.
+WICHTIGSTE REGEL: Erfinde nichts. Was nicht in der Anleitung steht, bleibt null oder leer. Ist etwas unklar, unleserlich, widersprüchlich oder von dir gedeutet, setze "pruefen": true und schreibe in "pruefenGrund" kurz, was geprüft werden muss. Tue das nur bei echten Unklarheiten, nicht vorsorglich.
 
 AUFBAU
 {

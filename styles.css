@@ -80,10 +80,17 @@ blockquote { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--linie
 .reihenliste { list-style: none; padding: 0; display: grid; gap: .5rem; } .reihenliste li { padding: .4rem .7rem; border-left: 3px solid var(--linie); } .reihenliste .dran { border-color: var(--beere); background: var(--beere-hell); border-radius: 0 10px 10px 0; } .reihenliste .vorbei { color: var(--leise); text-decoration: line-through; }
 .fakten { font-weight: 600; color: var(--moos); }
 
+/* Kurze Prüfung und Fotowahl */
+.pruefpunkte { list-style: none; padding: 0; display: grid; gap: .8rem; grid-template-columns: minmax(0, 1fr); } .pruefpunkt { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 18px; padding: .9rem 1rem; display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr); }
+/* Angaben ohne Rückfrage: Knopf neben die Überschrift, damit die Liste kurz bleibt */
+.pruefpunkt:not(:has(.pruefen)) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .pruefpunkt:not(:has(.pruefen)) > h3 { order: 1; } .pruefpunkt:not(:has(.pruefen)) > .knopfreihe { order: 2; } .pruefpunkt:not(:has(.pruefen)) > :is(p, ul) { order: 3; grid-column: 1 / -1; }
+.fotowahl { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; } .fotowahl button { border: 2px solid var(--linie); border-radius: 14px; padding: 0; overflow: hidden; background: none; cursor: pointer; } .fotowahl img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.zuletzt { font-size: .9375rem; color: var(--leise); } .zuletzt strong { color: var(--tinte); } .leiste .zuletzt { text-align: center; text-wrap: balance; }
+
 /* Strickansicht */
 .strickkopf { display: grid; gap: .5rem; grid-template-columns: minmax(0, 1fr); } .kopfzeile { display: flex; align-items: center; gap: .5rem; } .kopfzeile h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.0625rem; }
 .abschnitt { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem .8rem; } .abschnitt .balken { width: 100%; }
-.seite-stricken main { padding-bottom: calc(13rem + env(safe-area-inset-bottom)); }
+.seite-stricken main { padding-bottom: calc(16rem + env(safe-area-inset-bottom)); }
 .aktuell { background: var(--flaeche); border: 2px solid var(--beere); border-radius: 22px; padding: 1.1rem; display: grid; gap: .9rem; grid-template-columns: minmax(0, 1fr); }
 .aktuell > h2 { font-size: 1.6rem; } .aktuell .was { font-size: 1.3rem; line-height: 1.6; } .aktuell .wie { font-size: 1.125rem; line-height: 1.65; }
 .aktuell details { border-top: 1px solid var(--linie); padding-top: .4rem; margin-bottom: -.5rem; } .aktuell details[open] { margin-bottom: 0; }
@@ -118,4 +125,4 @@ dialog { color: var(--tinte); } dialog::backdrop { background: rgba(20, 14, 12, 
 .meldung { pointer-events: auto; display: flex; align-items: center; gap: .8rem; max-width: 36rem; padding: .8rem 1.1rem; border-radius: 14px; background: var(--tinte); color: var(--grund); font-weight: 600; } .meldung .knopf { color: inherit; text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 /* Querformat und sehr niedrige Bildschirme: Tasten kleiner, damit der Schritt lesbar bleibt */
-@media (max-height: 520px) { .leiste { grid-template-columns: 1fr 1fr; align-items: center; } .leiste > .fertigtaste { grid-column: 1 / -1; } .taste { min-height: 56px; font-size: 2rem; } .kopf { position: static; } }
+@media (max-height: 520px) { .leiste { grid-template-columns: 1fr 1fr; align-items: center; } .leiste > .fertigtaste, .leiste > .zuletzt { grid-column: 1 / -1; } .taste { min-height: 56px; font-size: 2rem; } .kopf { position: static; } }

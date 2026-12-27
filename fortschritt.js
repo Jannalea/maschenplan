@@ -83,7 +83,9 @@ export function abhaken(p, id) {
   const s = alleSchritte(p.plan).find(x => x.id === id);
   return aendern(p, f => {
     const z = zaehlung(s);
-    f.stand[id] = { n: z.offen ? standVon(p, id).n : z.gesamt, fertig: true };
+    const zeit = Date.now();
+    f.stand[id] = { n: z.offen ? standVon(p, id).n : z.gesamt, fertig: true, zeit };
+    f.zuletzt = { zeit, id, n: z.zaehler && !z.offen ? z.gesamt : null };
     weiterNach(p, f, id);
   });
 }
@@ -93,7 +95,14 @@ export function plus(p) {
   if (!s) return false;
   const z = zaehlung(s), n = standVon(p, s.id).n + 1;
   if (!z.offen && n >= z.gesamt) return abhaken(p, s.id);
-  return aendern(p, f => { f.stand[s.id] = { n, fertig: false }; });
+  return aendern(p, f => { f.stand[s.id] = { n, fertig: false }; f.zuletzt = { zeit: Date.now(), id: s.id, n }; });
+}
+
+/** Was wurde zuletzt abgehakt? { zeit, text } oder null */
+export function zuletztAbgehakt(p) {
+  const l = p.fortschritt.zuletzt, s = l && alleSchritte(p.plan).find(x => x.id === l.id);
+  if (!s) return null;
+  return { zeit: l.zeit, text: (l.n && positionsText(s, l.n - 1)) || s.titel };
 }
 
 export function minus(p) {
@@ -143,7 +152,7 @@ export function abgleichen(p) {
   for (const s of alle) {
     const st = f.stand[s.id], z = zaehlung(s);
     if (!st) continue;
-    if (st.fertig) stand[s.id] = { n: z.offen ? st.n : z.gesamt, fertig: true };
+    if (st.fertig) stand[s.id] = { ...st, n: z.offen ? st.n : z.gesamt };
     else stand[s.id] = { n: z.offen ? st.n : Math.min(st.n, z.gesamt - 1), fertig: false };
   }
   f.stand = stand;
