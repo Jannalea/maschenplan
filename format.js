@@ -364,7 +364,12 @@ GRÖSSEN
 - Gilt ein Schritt nur für bestimmte Größen, nenne sie in "nurGroessen", zum Beispiel ["M"]. Sonst null.
 - Nur "original" bleibt wörtlich, mit allen Größenangaben der Anleitung.
 
+TEILE
+- "abschnitte" sind die großen Teile des Strickstücks: mindestens 2, höchstens 8, nach dem Aufbau des Projekts. Beispiel Cardigan: Rücken, Rechtes Vorderteil, Linkes Vorderteil, Ärmel, Zusammennähen, Blende. Beispiel Mütze: Bündchen, Hauptteil, Krone, Fertigstellen.
+- Bündchen, Raglan, Halsausschnitt und Ähnliches sind Schritte innerhalb eines Teils, keine eigenen Abschnitte. Kurze Namen, höchstens 3 Wörter.
+
 SCHRITTE
+- Nenne in den Schritten keine Nadelstärke, außer die Nadel soll gewechselt werden. Dann schreibe es deutlich in "was".
 - Ein Schritt ist eine Handlung, die man am Stück macht. Halte die Reihenfolge der Anleitung ein und lasse nichts weg, auch nicht das Fertigstellen.
 - "was": was zu tun ist. "wie": wie es geht, für Anfänger verständlich. Beides in einfachem Deutsch, auch wenn die Anleitung in einer anderen Sprache ist.
 - Erkläre jeden Ablauf nur EINMAL. Wiederholt sich dasselbe Vorgehen, mach daraus einen einzigen Schritt mit "reihen" und "wiederholungen", nicht viele gleiche Schritte.

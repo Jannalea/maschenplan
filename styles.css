@@ -95,12 +95,11 @@ blockquote { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--linie
 /* Strickansicht */
 .strickkopf { display: grid; gap: .5rem; grid-template-columns: minmax(0, 1fr); } .kopfzeile { display: flex; align-items: center; gap: .5rem; } .kopfzeile h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.0625rem; }
 .abschnitt { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem .8rem; } .abschnitt .balken { width: 100%; }
-.seite-stricken main { padding-bottom: calc(18rem + env(safe-area-inset-bottom)); }
+.seite-stricken main { padding-bottom: calc(14rem + env(safe-area-inset-bottom)); }
 .aktuell { background: var(--flaeche); border: 2px solid var(--beere); border-radius: 22px; padding: 1.1rem; display: grid; gap: .9rem; grid-template-columns: minmax(0, 1fr); }
 .aktuell > h2 { font-size: 1.25rem; } .aktuell .was, .aktuell .wie { font-size: 1.0625rem; line-height: 1.55; } .aktuell details > .was { margin-bottom: .5rem; }
 .aktuell details { border-top: 1px solid var(--linie); padding-top: .4rem; margin-bottom: -.5rem; } .aktuell details[open] { margin-bottom: 0; }
 .jetzt { background: var(--beere-hell); border-radius: 16px; padding: .9rem 1rem; display: grid; gap: .5rem; } .jetzt .wie { color: var(--tinte); opacity: .85; }
-.reihentabelle { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.35; } .reihentabelle :is(th, td) { padding: .45rem .5rem; text-align: left; vertical-align: top; border-top: 1px solid var(--linie); } .reihentabelle :is(th, td:last-child) { white-space: nowrap; font-variant-numeric: tabular-nums; } .reihentabelle td:last-child { text-align: right; font-weight: 600; } .reihentabelle .dran { background: var(--beere-hell); } .reihentabelle .vorbei { color: var(--leise); text-decoration: line-through; }
 .jetzt p:not(.fakten, .wie) { font-size: 1.125rem; line-height: 1.5; } .aktuell .ausfuehrlich { border: 0; padding: 0; } .ausfuehrlich summary { min-height: 40px; font-size: .9375rem; color: var(--leise); } .jetzt .fakten { color: inherit; }
 .abk { padding: .3em .1em; color: var(--beere); text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: .22em; cursor: pointer; touch-action: manipulation; }
 .erledigte { border-radius: 16px; background: var(--tief); padding: 0 1rem; } .erledigte > summary { color: var(--moos); } .erledigte[open] { padding-bottom: .5rem; }
@@ -110,12 +109,24 @@ blockquote { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--linie
 .leiste { position: fixed; inset: auto 0 0; z-index: 5; background: var(--grund); border-top: 1px solid var(--linie); padding: .5rem max(.75rem, env(safe-area-inset-right)) calc(.75rem + env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left)); display: grid; gap: .5rem; justify-items: center; } .leiste > * { width: 100%; max-width: 40rem; }
 .stand { text-wrap: balance; min-height: 48px; border: 0; background: none; color: inherit; font: 700 1.3rem/1.25 ui-rounded, system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
 .nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.zaehlwerk { display: grid; gap: .45rem; } .zahlen { display: flex; justify-content: space-evenly; gap: 1rem; } .zahl { display: grid; justify-items: center; }
+.zahl { display: grid; justify-items: center; }
 .zahl-name { font-size: .9375rem; font-weight: 600; color: var(--leise); } .zahl b { font-size: 3.5rem; line-height: 1; } .zahl .von { font-size: 1.5rem; color: var(--leise); }
-.kaestchen { display: flex; gap: 3px; width: 100%; } .kaestchen i { flex: 1; height: 12px; border-radius: 4px; background: var(--tief); } .kaestchen .voll { background: var(--moos); } .kaestchen .dran { background: var(--beere); }
 .knopf.kopiert, .knopf.kopiert:active { background: #2f7a3d; border-color: #2f7a3d; color: #fff; }
-.tasten { display: grid; grid-template-columns: 1fr 2fr; gap: .75rem; } .taste { min-height: 72px; border-radius: 22px; border: 2px solid var(--beere); font: 700 2.6rem/1 ui-rounded, system-ui, sans-serif; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.tasten { display: grid; grid-template-columns: minmax(7.5rem, 1fr) 1.6fr; gap: .75rem; align-items: center; } .taste { min-height: 72px; border-radius: 22px; border: 2px solid var(--beere); font: 700 2.6rem/1 ui-rounded, system-ui, sans-serif; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .minus { background: var(--flaeche); color: var(--beere); } .plus { background: var(--beere); color: var(--auf-beere); } .taste:active:not(:disabled) { transform: scale(.98); } .fertigtaste { font-size: 1.5rem; }
+
+/* Hakenliste */
+.hakenliste { display: grid; gap: .3rem; } .hakenliste ul { list-style: none; padding: 0; }
+.hakenzeile { width: 100%; min-height: 50px; display: grid; grid-template-columns: 32px auto minmax(0, 1fr); gap: .8rem; align-items: center; padding: .35rem .6rem; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; line-height: 1.3; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.kreis { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--leise); display: grid; place-items: center; font-weight: 700; } .nummer { min-width: 1.6em; font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; } .stichworte { font-size: 1rem; color: var(--leise); }
+.hakenzeile.fertig .kreis { background: var(--moos); border-color: var(--moos); color: var(--flaeche); } .hakenzeile.fertig .nummer { color: var(--leise); }
+.hakenzeile.dran { background: var(--beere-hell); min-height: 62px; } .dran .kreis { border-color: var(--beere); border-width: 3px; } .dran .nummer { font-size: 1.9rem; font-weight: 800; } .dran .stichworte { color: var(--tinte); font-weight: 700; }
+
+/* Teile und Belohnung */
+.teile { display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr); } .teil { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 16px; padding: .2rem 1rem; } .teil.dran { border-color: var(--beere); } .teil-name { flex: 1; min-width: 0; } .teil summary > .klein { font-weight: 400; } .teil.fertig summary > .klein { color: var(--moos); font-weight: 600; } .teil summary::after { margin-left: 0; } .hier { padding: .7rem 0; border-top: 1px solid var(--linie); font-weight: 700; color: var(--beere); }
+.knaeuel { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px dashed var(--linie); } .knaeuel.voll { border: 0; background: repeating-linear-gradient(35deg, transparent 0 3px, rgba(255, 255, 255, .38) 3px 4.5px), repeating-linear-gradient(-50deg, transparent 0 5px, rgba(0, 0, 0, .16) 5px 6.5px), var(--wolle); }
+.knaeuelreihe { display: flex; flex-wrap: wrap; gap: .45rem; } .geschafft .knaeuelreihe, .feier .knaeuelreihe { justify-content: center; } .feier { display: grid; gap: .9rem; text-align: center; } .feier .knaeuelreihe { gap: .35rem; } .feier .knaeuel { width: 35px; height: 35px; }
+.konfetti { position: fixed; inset: 0; z-index: 30; width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; pointer-events: none; } .konfetti i { position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 3px; animation: fallen linear both; } @keyframes fallen { to { transform: translate(var(--weg), 105vh) rotate(var(--dreh)); } }
 
 /* Glossar */
 .glossareintrag { width: 100%; display: grid; grid-template-columns: 7.5rem 1fr; gap: .8rem; align-items: center; min-height: 52px; padding: .5rem 0; border: 0; border-bottom: 1px solid var(--linie); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; } .glossareintrag strong { color: var(--beere); } .seite-glossar h2 { margin: 1.2rem 0 .3rem; }

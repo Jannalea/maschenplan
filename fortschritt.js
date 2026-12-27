@@ -31,13 +31,19 @@ export function position(s, n) {
   return { reihe: runde, wiederholung };
 }
 
+/** Durchgehend gezählt, so wie man sie auf einer Liste abhaken würde: „Runde 8 von 12“ */
 export function positionsText(s, n) {
-  const z = zaehlung(s), p = position(s, n), e = s.einheit || 'Reihe';
-  if (z.offen) return s.reihen > 1 ? `${e} ${p.reihe} von ${z.reihen}, Wiederholung ${p.wiederholung}` : `${e} ${n + 1}`;
-  if (!s.reihen || z.reihen === 1) return z.wdh > 1 ? `Wiederholung ${p.wiederholung} von ${z.wdh}` : '';
-  return z.wdh > 1
-    ? `${e} ${p.reihe} von ${z.reihen}, Wiederholung ${p.wiederholung} von ${z.wdh}`
-    : `${e} ${p.reihe} von ${z.reihen}`;
+  const z = zaehlung(s);
+  if (z.offen) return `${einheitVon(s)} ${n + 1}`;
+  return z.zaehler ? `${einheitVon(s)} ${n + 1} von ${z.gesamt}` : '';
+}
+export const einheitVon = s => (s.reihen || s.bisMass ? s.einheit || 'Reihe' : 'Wiederholung');
+
+/** Stelle im Muster, falls es sich wiederholt: „Muster-Runde 2, 3. Mal von 5“ */
+export function musterText(s, n) {
+  const z = zaehlung(s), p = position(s, n);
+  if (z.reihen < 2 || (!z.offen && z.wdh < 2)) return '';
+  return `Muster-${s.einheit || 'Reihe'} ${p.reihe} von ${z.reihen}, ${p.wiederholung}. Mal${z.offen ? '' : ` von ${z.wdh}`}`;
 }
 
 /** Anweisungen für genau die Reihe, an der ich gerade bin */
@@ -78,27 +84,30 @@ export function naechsteBesondere(s, n) {
 }
 
 const KURZWORT = [[/\bMaschen?\b/g, 'M'], [/\brechts zusammen(ge)?strick(en|t)\b/gi, 're zus'], [/\blinks zusammen(ge)?strick(en|t)\b/gi, 'li zus'], [/\bzusammenstricken\b/gi, 'zus'], [/\brechts\b/g, 're'], [/\blinks\b/g, 'li'], [/,? dann /g, ', '], [/ stricken(?=\.?$)/g, '']];
-/** Übersicht der einzelnen Reihen in Stichworten; gleiche Reihen hintereinander werden zusammengefasst. */
-export function reihenUebersicht(s) {
-  const e = s.einheit === 'Runde' ? 'Rd' : 'R', mitWdh = s.reihenDetails.some(d => d.wiederholung);
-  const gleicheReihe = mitWdh && s.reihen > 1 && s.reihenDetails.length > 1 && s.reihenDetails.every(d => d.reihe === s.reihenDetails[0].reihe && d.wiederholung);
-  const zeilen = [];
-  const sortiert = [...s.reihenDetails].sort((a, b) => (a.wiederholung || 0) - (b.wiederholung || 0) || a.reihe - b.reihe);
-  for (const d of sortiert) {
+/** Eine Zeile der Hakenliste in Stichworten: „9 M re, 2 M re zus … = 80 M“ */
+export function stichworte(s, n) {
+  return detailsFuer(s, n).map(d => {
     const voll = ohneMaschensatz(d.text, d.maschenDanach), satz = d.kurz || ersterSatz(voll);
     let text = satz.replace(/\.$/, '');
     for (const [a, b] of KURZWORT) text = text.replace(a, b);
     if (!d.kurz && satz.length < voll.length) text += ' …';
-    const l = zeilen.at(-1);
-    if (l && l.voll === voll && l.w === d.wiederholung && l.maschen === d.maschenDanach && l.bis === d.reihe - 1) { l.bis = d.reihe; l.details.push(d); continue; }
-    zeilen.push({ text, voll, maschen: d.maschenDanach, w: d.wiederholung, von: d.reihe, bis: d.reihe, details: [d] });
-  }
-  for (const z of zeilen) {
-    const r = `${e} ${z.von}${z.bis > z.von ? `–${z.bis}` : ''}`;
-    z.name = gleicheReihe ? `${z.w}. Mal` : z.w && s.wiederholungen !== 1 ? `${r}, ${z.w}. Mal` : r;
-  }
-  return { zeilen, jeweils: gleicheReihe ? `${s.einheit || 'Reihe'} ${s.reihenDetails[0].reihe}` : null };
+    return Number.isInteger(d.maschenDanach) ? `${text} = ${d.maschenDanach} M` : text;
+  }).join(' + ');
 }
+
+/** Höchstens `max` Teile: Die kleinsten benachbarten Teile werden zusammengelegt. Schritte und Fortschritt bleiben gleich. */
+export function zusammenlegen(abschnitte, max = 8) {
+  const l = abschnitte.map(a => ({ ...a, schritte: [...a.schritte] }));
+  const gewicht = a => a.schritte.reduce((x, s) => x + zaehlung(s).gewicht, 0);
+  while (l.length > max) {
+    let k = 0;
+    for (let i = 1; i < l.length - 1; i++) if (gewicht(l[i]) + gewicht(l[i + 1]) < gewicht(l[k]) + gewicht(l[k + 1])) k = i;
+    const [a, b] = [l[k], l[k + 1]];
+    l.splice(k, 2, { ...a, name: a.name === b.name ? a.name : `${a.name.replace(/ und /g, ', ')} und ${b.name}`, schritte: [...a.schritte, ...b.schritte] });
+  }
+  return l;
+}
+export const fertigeTeile = p => p.plan.abschnitte.filter(a => a.schritte.every(s => standVon(p, s.id).fertig));
 
 function anteil(p, schritte) {
   let fertig = 0, summe = 0;
@@ -157,15 +166,14 @@ export function zuletztAbgehakt(p) {
   const l = p.fortschritt.zuletzt, s = l && alleSchritte(p.plan).find(x => x.id === l.id);
   if (!s) return null;
   if (!l.n) return { zeit: l.zeit, text: s.titel };
-  const z = zaehlung(s), o = position(s, l.n - 1), e = s.einheit || 'Reihe';
-  const teile = [(z.reihen > 1 || (z.offen && !s.reihen)) && `${e} ${o.reihe}`, (z.wdh > 1 || (z.offen && s.reihen)) && `Wiederholung ${o.wiederholung}`];
-  return { zeit: l.zeit, text: teile.filter(Boolean).join(', ') || s.titel };
+  return { zeit: l.zeit, text: positionsText(s, l.n - 1).replace(/ von \d+$/, '') || s.titel };
 }
 
-export function minus(p) {
-  const s = aktuellerSchritt(p);
-  if (!s || standVon(p, s.id).n < 1) return false;
-  return aendern(p, f => { f.stand[s.id] = { n: standVon(p, s.id).n - 1, fertig: false }; });
+/** Alle Reihen bis einschließlich k abhaken, auch vergessene */
+export function bisAbhaken(p, k) {
+  const s = aktuellerSchritt(p), z = zaehlung(s);
+  if (!z.offen && k >= z.gesamt) return abhaken(p, s.id);
+  return aendern(p, f => { f.stand[s.id] = { n: k, fertig: false }; f.zuletzt = { zeit: Date.now(), id: s.id, n: k }; });
 }
 
 /** n = Zahl der fertigen Reihen in diesem Schritt */

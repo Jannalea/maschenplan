@@ -83,12 +83,13 @@ Stricke eine Maschenprobe und tippe unter **Kurz prüfen** auf **Mit meiner Prob
 
 ## Beim Stricken
 
-- **+** tippst du, wenn eine Reihe **fertig** ist. Nach der letzten Reihe kommt von selbst der nächste Schritt.
+- Tippe auf **✓**, wenn eine Reihe **fertig** ist. Du kannst auch direkt in der Liste abhaken. Vergessen? Tippe auf die letzte fertige Reihe, dann werden alle davor mit abgehakt. Ein Tipp auf eine erledigte Reihe öffnet sie wieder.
+- Das Projekt ist in 2 bis 8 große Teile gegliedert. Für jedes fertige Teil gibt es ein Wollknäuel.
 - Über den Tasten steht, was du zuletzt abgehakt hast und wann.
 - Im roten Kasten **Jetzt** steht immer, was in dieser Reihe zu tun ist. Beim ersten Mal ausführlich, danach kurz.
 - Notizen schreibst du im Menü unter **Notiz zu diesem Schritt**.
 - **Rückgängig** nimmt die letzten 100 Eingaben zurück, auch nach einem Neustart.
-- Tippst du auf die großen Zahlen, kannst du deine Stelle direkt eingeben.
+- Tippst du auf die große Zahl unten, kannst du deine Stelle direkt eingeben.
 - Gepunktet unterstrichene Wörter erklären sich beim Antippen.
 - Steht in der Anleitung nur ein Maß („bis 40 cm“), zählst du mit und tippst am Ende auf **Maß erreicht**. So ein Schritt zählt im Balken wie eine Reihe.
 - Korrekturen an den Schritten gelten für die gerade gewählte Größe.
@@ -113,7 +114,7 @@ Mit **Backup einspielen** holst du alles zurück, auch auf einem anderen Gerät.
 
 ## App später ändern
 
-Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v8`, zum Beispiel auf `maschenplan-v9`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
+Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v9`, zum Beispiel auf `maschenplan-v10`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
 
 ## Dateien
 
