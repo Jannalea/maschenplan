@@ -391,6 +391,7 @@ async function projektBearbeiten(p) {
       fehler, text,
       knopf('Speichern', async () => {
         if (!name.ein.value.trim()) { fehler.textContent = 'Das Projekt braucht einen Namen.'; name.ein.focus(); return; }
+        if (p.name !== name.ein.value.trim()) p.nameAutomatisch = false;
         p.name = name.ein.value.trim(); p.quelltext = text.ein.value.trim();
         if (await speichern(p)) zu();
       }, 'haupt breit'),
@@ -401,8 +402,16 @@ async function projektBearbeiten(p) {
 
 // ----- Neues Projekt -----
 
+/** Vorläufiger Name, bis Claude den richtigen aus der Anleitung liefert */
+function vorlaeufigerName(dateien, text) {
+  const datei = (dateien[0]?.name || '').replace(/\.[^.]+$/, '').replace(/[_+]+|-(?=\S)/g, ' ').replace(/\s+/g, ' ').trim();
+  const nichtssagend = !/\p{L}{3}/u.test(datei) || /^(img|image|dsc|scan|foto|photo|dokument|document|download|unbenannt|untitled|bildschirmfoto|screenshot|whatsapp)\b/i.test(datei);
+  const zeile = text.split('\n').map(z => z.trim()).find(Boolean) || '';
+  return ((!nichtssagend && datei) || zeile || 'Neue Anleitung').slice(0, 60);
+}
+
 seiten.neu = async () => {
-  const name = feld('Name des Projekts', '', { placeholder: 'z. B. Pullover für Oma', autocomplete: 'off' });
+  const name = feld('Name des Projekts (freiwillig)', '', { placeholder: 'Kommt sonst aus der Anleitung', autocomplete: 'off' });
   const text = feld('Oder Text einfügen', '', { mehrzeilig: true, hilfe: 'Zum Beispiel von einer Internetseite kopiert.' });
   const liste = h('ul', { class: 'dateiliste' });
   const fehler = h('div', { class: 'fehler', role: 'alert' });
@@ -413,10 +422,11 @@ seiten.neu = async () => {
   const anlegen = async selbst => {
     if (laeuft) return;
     fehler.replaceChildren();
-    if (!name.ein.value.trim()) { fehler.append('Gib deinem Projekt einen Namen.'); name.ein.focus(); return; }
+    if (selbst && !name.ein.value.trim()) { fehler.append('Gib deinem Projekt einen Namen.'); name.ein.focus(); return; }
     if (!selbst && !dateien.length && !text.ein.value.trim()) { fehler.append('Wähle ein PDF oder Foto aus, oder füge den Text der Anleitung ein.'); return; }
     laeuft = true;
-    const p = db.neuesProjekt({ name: name.ein.value.trim(), quelltext: text.ein.value.trim() });
+    const eigenerName = name.ein.value.trim();
+    const p = db.neuesProjekt({ name: eigenerName || vorlaeufigerName(dateien, text.ein.value), nameAutomatisch: !eigenerName, quelltext: text.ein.value.trim() });
     const probleme = await dateienHinzufuegen(p, dateien);
     if (probleme.length) {
       await db.loescheProjekt(p.id);
@@ -440,14 +450,16 @@ seiten.neu = async () => {
   };
   return [
     kopf('Neues Projekt', ''),
-    h('main', {}, name,
-      h('div', { class: 'zeile' }, dateiwahl('Eigenes Foto (freiwillig)', { accept: 'image/*' }, async ([d]) => { foto = d; fotoName.textContent = d.name; }), fotoName),
-      h('p', { class: 'klein' }, 'Ohne eigenes Foto nehme ich eines aus dem PDF, wenn dort eines ist.'),
+    h('main', {},
       h('h2', {}, 'Anleitung'),
       h('div', { class: 'knopfreihe' },
         dateiwahl('PDF oder Bilder wählen', { accept: ORIGINAL_ARTEN, multiple: true }, l => { dateien.push(...l); zeichne(); }),
         dateiwahl('Foto aufnehmen', { accept: 'image/*', capture: 'environment' }, l => { dateien.push(...l); zeichne(); })),
-      liste, text, fehler,
+      liste, text,
+      h('h2', {}, 'Name und Foto'), name,
+      h('div', { class: 'zeile' }, dateiwahl('Eigenes Foto (freiwillig)', { accept: 'image/*' }, async ([d]) => { foto = d; fotoName.textContent = d.name; }), fotoName),
+      h('p', { class: 'klein' }, 'Ohne eigenes Foto nehme ich eines aus dem PDF, wenn dort eines ist.'),
+      fehler,
       knopf('Weiter', () => anlegen(false), 'haupt breit'),
       knopf('Schritte lieber selbst eintippen', () => anlegen(true), 'leise breit')),
   ];
@@ -518,6 +530,7 @@ seiten.einlesen = async p => {
     }
     if (p.plan && !await frage('Anleitung ersetzen?', 'Dein bisheriger Fortschritt, deine Korrekturen und die Notizen zu diesem Projekt werden dabei gelöscht.', 'Ersetzen', true)) return;
     Object.assign(p, { vorlage: e.vorlage, plan: null, plaene: {}, groesse: null, gestartet: false, fortschritt: { aktuell: null, stand: {} }, undo: [], notizen: {}, eingabe: '' });
+    if (p.nameAutomatisch && e.vorlage.name) p.name = e.vorlage.name;
     if (e.vorlage.groessen.length === 1) groesseSetzen(p, 0);
     if (await speichern(p)) location.replace('#/' + zielFuer(p));
   };

@@ -354,6 +354,9 @@ AUFBAU
   ]
 }
 
+NAME
+- "name" ist der Name des Modells, wie er in der Anleitung steht, ohne Designer, Version und Größe.
+
 GRÖSSEN
 - "groessen" enthält alle Größen in der Reihenfolge der Anleitung. Gibt es nur eine, dann eine Liste mit einem Eintrag.
 - "groessenMasse" enthält für jede Größe die Maße des fertigen Stücks, in derselben Reihenfolge, kurz und auf Deutsch. Übernimm alle Maße, die die Anleitung nennt (Höhe, Breite, Umfang, Ärmellänge), und schreibe dazu, ob sie geblockt, ungeblockt oder Körpermaße sind, falls das dort steht. Steht zu einer Größe nichts da, schreibe "". Rechne nichts selbst aus.
