@@ -65,7 +65,7 @@ Am einfachsten geht das am Computer. Du brauchst etwa 10 Minuten.
 Du brauchst dafür ein Konto bei <https://claude.ai>, aber keinen API-Schlüssel.
 
 1. Tippe auf **Neues Projekt**. Wähle ein PDF oder Fotos aus, oder füge Text ein. Mehr ist nicht nötig: Den Namen übernimmt die App aus der Anleitung, wenn du keinen eingibst. Enthält das PDF ein Foto, wird es automatisch zum Projektfoto. Ein anderes wählst du im Projekt-Menü unter **Name, Foto und Dateien**.
-2. Tippe auf **Kopieren und Claude öffnen**. Anleitung und Auftrag werden zusammen kopiert, nach 2,5 Sekunden öffnet sich Claude.
+2. Tippe auf **Prompt kopieren**. Anleitung und Auftrag werden zusammen kopiert. Öffne danach Claude.
 3. Tippe dort lange ins Textfeld, wähle **Einsetzen** und sende ab. Nur bei Fotos und eingescannten PDFs musst du die Datei zusätzlich anhängen, die App sagt es dir.
 4. Kopiere den ganzen Code-Block aus der Antwort.
 5. Gehe zurück zu Maschenplan, tippe auf **Kopierte Antwort einfügen** und dann auf **Prüfen und übernehmen**.
@@ -116,7 +116,7 @@ Mit **Backup einspielen** holst du alles zurück, auch auf einem anderen Gerät.
 
 ## App später ändern
 
-Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v11`, zum Beispiel auf `maschenplan-v12`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
+Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v12`, zum Beispiel auf `maschenplan-v13`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
 
 ## Dateien
 

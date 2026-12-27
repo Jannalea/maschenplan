@@ -494,7 +494,6 @@ async function anleitungstext(p) {
   return { text: teile.filter(Boolean).join('\n\n'), anhaengen, ausPdf };
 }
 
-const CLAUDE = 'https://claude.ai/new';
 async function kopieren(text, ok) {
   try { await navigator.clipboard.writeText(text); if (ok) melde(ok); return true; } catch {
     const t = h('textarea', { value: text, readonly: true });
@@ -504,19 +503,15 @@ async function kopieren(text, ok) {
     return geklappt;
   }
 }
-/** Kopiert den Text, wird grün und wechselt nach 2,5 Sekunden zu Claude */
-function claudeKnopf(text) {
-  const k = knopf('Kopieren und Claude öffnen', async () => {
-    if (k.classList.contains('kopiert') || !await kopieren(text())) return;
-    const nr = lauf;
+/** Kopiert den Prompt und wird kurz grün */
+function promptKnopf(text) {
+  const k = knopf('Prompt kopieren', async () => {
+    if (!await kopieren(text())) return;
     k.classList.add('kopiert');
-    k.textContent = '✓ Kopiert, Claude öffnet sich …';
+    k.textContent = '✓ Prompt kopiert';
     navigator.vibrate?.(20);
-    setTimeout(() => {
-      k.classList.remove('kopiert');
-      k.textContent = 'Kopieren und Claude öffnen';
-      if (nr === lauf && k.isConnected && document.visibilityState === 'visible') location.href = CLAUDE;
-    }, 2500);
+    clearTimeout(k.zurueck);
+    k.zurueck = setTimeout(() => { k.classList.remove('kopiert'); k.textContent = 'Prompt kopieren'; }, 2500);
   }, 'haupt breit');
   return k;
 }
@@ -540,15 +535,15 @@ function frageClaude(p, s) {
   ].filter(Boolean).join('\n\n');
   return fenster('Claude fragen', () => {
     const f = feld(`Was ist bei „${s.titel}“ unklar?`, '', { mehrzeilig: true, placeholder: 'z. B. Wie stricke ich 2 Maschen rechts zusammen?' });
-    return [f, claudeKnopf(() => text(f.ein.value.trim())),
-      h('p', { class: 'klein' }, 'Kopiert werden deine Frage und die Angaben zu dieser Aufgabe. Füge sie bei Claude ins Textfeld ein. Lässt du das Feld leer, erklärt Claude dir die ganze Aufgabe.')];
+    return [f, promptKnopf(() => text(f.ein.value.trim())),
+      h('p', { class: 'klein' }, 'Kopiert werden deine Frage und die Angaben zu dieser Aufgabe. Öffne danach Claude und füge sie ins Textfeld ein. Lässt du das Feld leer, erklärt Claude dir die ganze Aufgabe.')];
   });
 }
 
 seiten.einlesen = async p => {
   const { text: volltext, anhaengen, ausPdf } = await anleitungstext(p);
   const prompt = bauePrompt(volltext, anhaengen.length > 0, ausPdf);
-  const kopierknopf = claudeKnopf(() => prompt);
+  const kopierknopf = promptKnopf(() => prompt);
   const eingabe = h('textarea', { id: 'json', rows: 8, spellcheck: 'false', autocapitalize: 'off', placeholder: 'Antwort von Claude hier einfügen', value: p.eingabe || '' });
   eingabe.addEventListener('input', () => { p.eingabe = eingabe.value; speichern(p); });
   const fehler = h('div', { role: 'alert' });
@@ -577,13 +572,12 @@ seiten.einlesen = async p => {
     h('main', {},
       h('p', {}, 'Claude zerlegt deine Anleitung in einzelne Aufgaben. Das machst du im normalen Claude-Chat, einen besonderen Schlüssel brauchst du nicht.'),
       h('section', { class: 'anleitungsschritt' }, h('h2', {}, '1. An Claude geben'),
-        h('p', {}, volltext ? 'Deine Anleitung und der Auftrag für Claude werden zusammen kopiert. Danach öffnet sich Claude.' : 'Der Auftrag für Claude wird kopiert. Danach öffnet sich Claude.'),
+        h('p', {}, volltext ? 'Deine Anleitung und der Auftrag für Claude werden zusammen kopiert.' : 'Der Auftrag für Claude wird kopiert.'),
         kopierknopf,
-        h('p', {}, 'Tippe dort lange ins Textfeld, wähle „Einsetzen“ und sende ab. Bei langen Anleitungen dauert die Antwort ein paar Minuten.'),
+        h('p', {}, 'Öffne danach Claude, tippe lange ins Textfeld, wähle „Einsetzen“ und sende ab. Bei langen Anleitungen dauert die Antwort ein paar Minuten.'),
         anhaengen.length > 0 && h('div', { class: 'kasten' }, h('p', {}, 'Diese Dateien enthalten nur Bilder. Hänge sie im Chat zusätzlich an. Hast du sie nicht griffbereit, speichere sie vorher hier:'),
           anhaengen.map(d => knopf(d.name, async () => { const f = await db.holeDatei(d.id); if (f) teilenOderLaden(new File([f.daten], f.name, { type: f.typ })); }))),
-        h('details', {}, h('summary', {}, 'Text ansehen'), h('pre', { class: 'prompt' }, prompt)),
-        h('a', { class: 'knopf leise links', href: CLAUDE, target: '_blank', rel: 'noopener noreferrer' }, 'Claude ohne Kopieren öffnen')),
+        h('details', {}, h('summary', {}, 'Text ansehen'), h('pre', { class: 'prompt' }, prompt))),
       h('section', { class: 'anleitungsschritt' }, h('h2', {}, h('label', { for: 'json' }, '2. Antwort hier einfügen')),
         h('p', {}, 'Kopiere den ganzen Code-Block aus der Antwort.'),
         navigator.clipboard?.readText && knopf('Kopierte Antwort einfügen', async () => {
