@@ -1,4 +1,4 @@
-// Maschenplan – Speicherung im Browser (IndexedDB) und Backup.
+// Knit with me – Speicherung im Browser (IndexedDB) und Backup.
 
 let dbVersprechen = null;
 let offeneDb = null;
@@ -119,7 +119,7 @@ export function liesBackup(text) {
   let d;
   try { d = JSON.parse(text); } catch { throw new Error('Die Datei ist kein lesbares Backup. Vielleicht wurde sie nicht vollständig gespeichert.'); }
   if (istObjekt(d) && d.format === 'maschenplan') throw new Error('Das ist eine einzelne Anleitung, kein Backup. Lege dafür ein neues Projekt an und füge sie dort ein.');
-  if (!istObjekt(d) || d.format !== 'maschenplan-backup' || !Array.isArray(d.projekte) || !Array.isArray(d.dateien)) throw new Error('Das ist keine Backup-Datei von Maschenplan.');
+  if (!istObjekt(d) || d.format !== 'maschenplan-backup' || !Array.isArray(d.projekte) || !Array.isArray(d.dateien)) throw new Error('Das ist keine Backup-Datei von Knit with me.');
   if (d.version !== 1) throw new Error('Das Backup stammt aus einer neueren Version der App. Aktualisiere zuerst die App.');
   const projekte = d.projekte.map((p, i) => {
     const kaputt = () => new Error(`Projekt ${i + 1} im Backup ist beschädigt. Es wurde nichts eingespielt.`);

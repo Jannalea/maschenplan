@@ -1,4 +1,4 @@
-# Maschenplan
+# Knit with me
 
 Mit dieser App arbeitest du Strickanleitungen Schritt für Schritt ab. Sie läuft im Browser, lässt sich auf dem Handy wie eine App installieren und funktioniert danach auch ohne Internet.
 
@@ -51,7 +51,7 @@ Am einfachsten geht das am Computer. Du brauchst etwa 10 Minuten.
 1. Öffne deine Adresse in Safari.
 2. Tippe auf das Teilen-Symbol (Quadrat mit Pfeil nach oben).
 3. Tippe auf **Zum Home-Bildschirm** und dann auf **Hinzufügen**.
-4. Öffne Maschenplan ab jetzt über das neue Symbol.
+4. Öffne Knit with me ab jetzt über das neue Symbol.
 
 **Android (Chrome)**
 1. Öffne deine Adresse in Chrome.
@@ -68,7 +68,7 @@ Du brauchst dafür ein Konto bei <https://claude.ai>, aber keinen API-Schlüssel
 2. Tippe auf **Prompt kopieren**. Anleitung und Auftrag werden zusammen kopiert. Öffne danach Claude.
 3. Tippe dort lange ins Textfeld, wähle **Einsetzen** und sende ab. Nur bei Fotos und eingescannten PDFs musst du die Datei zusätzlich anhängen, die App sagt es dir.
 4. Kopiere den ganzen Code-Block aus der Antwort.
-5. Gehe zurück zu Maschenplan, tippe auf **Kopierte Antwort einfügen** und dann auf **Prüfen und übernehmen**.
+5. Gehe zurück zu Knit with me, tippe auf **Kopierte Antwort einfügen** und dann auf **Prüfen und übernehmen**.
 6. Wähle deine Größe. Nennt die Anleitung Maße, stehen sie dabei.
 7. Du siehst Garn, Nadeln und Maschenprobe auf einen Blick. Tippe auf **Losstricken**. Claude kann sich irren: Bei unklaren Aufgaben steht beim Stricken **Bitte prüfen**.
 8. Tippe auf **Losstricken**.
@@ -84,11 +84,11 @@ Stricke eine Maschenprobe und tippe vor dem Start oder beim Stricken im Menü au
 ## Beim Stricken
 
 - Tippe auf **✓**, wenn eine Reihe **fertig** ist. Du kannst auch direkt in der Liste abhaken. Vergessen? Tippe auf die letzte fertige Reihe, dann werden alle davor mit abgehakt. Ein Tipp auf eine erledigte Reihe öffnet sie wieder.
-- Das Projekt ist in 2 bis 8 große Teile gegliedert. Die Zeichnung deines Strickstücks färbt sich Teil für Teil ein, und jedes fertige Teil bringt dir einen Maschenmarkierer für deine Sammlung. Form und Wollfarbe änderst du mit einem Tipp auf die Zeichnung.
+- Das Projekt ist in 2 bis 8 große Teile gegliedert. Ist ein Teil fertig, färbt es sich in der Zeichnung deines Strickstücks ein. Du siehst sie dann und immer auf der Startseite. Die Garnfarbe wählst du vor dem Start, ändern kannst du sie im Menü unter **Zeichnung und Farbe**.
 - Über den Tasten steht, was du zuletzt abgehakt hast und wann.
 - Im roten Kasten **Jetzt** steht immer, was in dieser Reihe zu tun ist. Beim ersten Mal ausführlich, danach kurz.
 - Notizen schreibst du im Menü unter **Notiz zu dieser Aufgabe**. Dort steht auch das **Glossar**.
-- Jedes Projekt besteht aus **Teilen** (z. B. Bündchen), jedes Teil aus **Aufgaben**. Unter **Dein Plan** siehst du alles auf einen Blick.
+- Jedes Projekt besteht aus **Teilen** (z. B. Bündchen), jedes Teil aus **Aufgaben**. Unter **Alle Teile und Aufgaben** siehst du alles auf einen Blick.
 - Verstehst du etwas nicht, tippe auf **Claude fragen**. Die App kopiert deine Frage mit den Angaben zur Aufgabe, du fügst sie bei Claude ein.
 - **Rückgängig** nimmt die letzten 100 Eingaben zurück, auch nach einem Neustart.
 - Tippst du auf die große Zahl unten, kannst du deine Stelle direkt eingeben.
@@ -116,7 +116,7 @@ Mit **Backup einspielen** holst du alles zurück, auch auf einem anderen Gerät.
 
 ## App später ändern
 
-Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v13`, zum Beispiel auf `maschenplan-v14`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
+Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v14`, zum Beispiel auf `maschenplan-v15`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
 
 ## Dateien
 
@@ -130,7 +130,7 @@ Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erh
 | `daten.js` | Speicherung und Backup |
 | `original.js` | Anzeige von PDF und Fotos |
 | `probe.js` | Maschenproben vergleichen |
-| `zeichnung.js` | Zeichnung und Maschenmarkierer |
+| `zeichnung.js` | Zeichnung und fallende Maschenmarkierer |
 | `beispiel.js` | Beispielmütze |
 | `sw.js`, `manifest.webmanifest`, `icon-….png` | Offline-Nutzung und Installation |
 | `pdf.min.js`, `pdf.worker.min.js`, `pdfjs-lizenz.txt` | PDF.js 4.10.38 von Mozilla, Apache-Lizenz 2.0 |

@@ -1,4 +1,4 @@
-// Maschenplan – das gemeinsame JSON-Format: Prüfung, Größenauswahl und Prompt.
+// Knit with me – das gemeinsame JSON-Format: Prüfung, Größenauswahl und Prompt.
 
 export const FORMAT = 'maschenplan';
 export const VERSION = 1;
@@ -75,7 +75,7 @@ export function pruefeDaten(d) {
     return { fehler: ['Das ist eine Backup-Datei, keine Anleitung. Backups spielst du unter „Einstellungen“ → „Backup einspielen“ ein.'], vorlage: null };
   }
   if (!istObjekt(d) || !Array.isArray(d.abschnitte)) {
-    return { fehler: ['Das ist keine Maschenplan-Anleitung: Die Liste „abschnitte“ fehlt. Nutze den Prompt aus der App und kopiere die vollständige Antwort.'], vorlage: null };
+    return { fehler: ['Das ist keine Anleitung für „Knit with me“: Die Liste „abschnitte“ fehlt. Nutze den Prompt aus der App und kopiere die vollständige Antwort.'], vorlage: null };
   }
   if (d.format !== FORMAT) melde('Anfang', `„format“ muss „${FORMAT}“ heißen.`);
   if (d.version !== undefined && Number(d.version) !== VERSION) melde('Anfang', `Version „${d.version}“ kennt diese App nicht. Erwartet wird ${VERSION}.`);
@@ -307,7 +307,7 @@ export function planFuerGroesse(vorlage, i) {
 
 // ---------- Der Prompt für den Claude-Chat ----------
 
-const PROMPT = `Du zerlegst eine Strickanleitung für die App „Maschenplan“. {{QUELLE}}
+const PROMPT = `Du zerlegst eine Strickanleitung für die App „Knit with me“. {{QUELLE}}
 
 Antworte NUR mit einem einzigen JSON-Objekt in einem Code-Block. Kein Text davor oder danach, keine Kommentare im JSON.
 

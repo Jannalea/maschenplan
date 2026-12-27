@@ -1,9 +1,9 @@
-// Maschenplan – Oberfläche
+// Knit with me – Oberfläche
 import * as db from './daten.js';
 import { pruefeAnleitung, planFuerGroesse, bauePrompt, istImpressum } from './format.js';
 import * as fs from './fortschritt.js';
 import { ALLGEMEIN, baueLexikon, findeKuerzel } from './glossar.js';
-import { ANHAENGER, FORMEN, WOLLE, anhaengerNr, leererRing, markierer, zeichnung } from './zeichnung.js';
+import { FORMEN, WOLLE, garnfarbe, istGarn, markierer, zeichnung } from './zeichnung.js';
 import { zeigeOriginal, oeffnePdf, fotosAusPdf, textAusPdf } from './original.js';
 import { liesProbe, liesNadel, vergleiche } from './probe.js';
 import { beispielAnlegen } from './beispiel.js';
@@ -289,7 +289,7 @@ async function zeigeSeite() {
     inhalt = await seite(p);
   } catch (e) {
     console.error(e);
-    inhalt = [kopf('Maschenplan', null), h('main', {}, h('p', { class: 'fehler' }, 'Der Speicher des Browsers lässt sich nicht öffnen. Im privaten Modus kann Maschenplan nichts speichern. Öffne die Seite in einem normalen Fenster und lade sie neu.'))];
+    inhalt = [kopf('Knit with me', null), h('main', {}, h('p', { class: 'fehler' }, 'Der Speicher des Browsers lässt sich nicht öffnen. Im privaten Modus kann Knit with me nichts speichern. Öffne die Seite in einem normalen Fenster und lade sie neu.'))];
   }
   if (nr !== lauf || !inhalt) return;
   app.className = 'seite-' + (name || 'start');
@@ -308,18 +308,16 @@ seiten.start = async () => {
   const alle = (await db.alleProjekte()).sort((a, b) => b.geaendert - a.geaendert);
   const archiv = alle.filter(p => p.archiviert), aktiv = alle.filter(p => !p.archiviert);
   if (!archiv.length) zeigeArchiv = false;
-  const sammlung = alle.filter(p => p.plan && p.gestartet).flatMap(verdient);
   const karten = await Promise.all((zeigeArchiv ? archiv : aktiv).map(projektkarte));
   return [
-    h('header', { class: 'kopf' }, h('h1', { class: 'marke' }, 'Maschenplan'),
+    h('header', { class: 'kopf' }, h('h1', { class: 'marke' }, 'Knit with me'),
       h('a', { class: 'knopf rund', href: '#/einstellungen', 'aria-label': 'Einstellungen' }, '⚙')),
     h('main', {},
       archiv.length > 0 && h('div', { class: 'umschalter', role: 'group', 'aria-label': 'Projekte filtern' },
         knopf(`Aktiv (${aktiv.length})`, () => { zeigeArchiv = false; zeigeSeite(); }, '', { 'aria-pressed': String(!zeigeArchiv) }),
         knopf(`Archiv (${archiv.length})`, () => { zeigeArchiv = true; zeigeSeite(); }, '', { 'aria-pressed': String(zeigeArchiv) })),
       karten.length ? h('ul', { class: 'karten' }, karten) : h('p', { class: 'leer' }, 'Noch kein Projekt. Lege dein erstes an, zum Beispiel mit einem PDF oder einem Foto der Anleitung.'),
-      !zeigeArchiv && h('a', { class: 'knopf haupt breit', href: '#/neu' }, 'Neues Projekt'),
-      sammlung.length > 0 && h('section', { class: 'block' }, h('h2', {}, `Deine Maschenmarkierer (${sammlung.length})`), h('div', { class: 'nadelreihe' }, sammlung.map(x => markierer(x))), h('p', { class: 'klein' }, 'Für jedes fertige Teil kommt einer dazu. Fertige Projekte lieber ins Archiv legen als löschen, dann bleiben sie hier.'))),
+      !zeigeArchiv && h('a', { class: 'knopf haupt breit', href: '#/neu' }, 'Neues Projekt')),
   ];
 };
 
@@ -551,7 +549,7 @@ seiten.einlesen = async p => {
     const e = pruefeAnleitung(eingabe.value);
     fehler.replaceChildren();
     if (e.fehler.length) {
-      const bericht = 'Dein JSON für die App Maschenplan enthält Fehler. Bitte korrigiere sie und gib das vollständige JSON noch einmal in einem Code-Block aus. Erfinde dabei nichts.\n\n' + e.fehler.map(x => '- ' + x).join('\n');
+      const bericht = 'Dein JSON für die App „Knit with me“ enthält Fehler. Bitte korrigiere sie und gib das vollständige JSON noch einmal in einem Code-Block aus. Erfinde dabei nichts.\n\n' + e.fehler.map(x => '- ' + x).join('\n');
       fehler.append(h('div', { class: 'fehlerkasten' },
         h('h3', {}, e.fehler.length === 1 ? 'Das passt noch nicht' : `${e.fehler.length} Stellen passen noch nicht`),
         h('ul', {}, e.fehler.slice(0, 12).map(x => h('li', {}, x))),
@@ -668,8 +666,6 @@ async function losstricken(p) {
 }
 
 // Übersicht vor dem Start: Garn, Nadeln, Maschenprobe. Nur zum Lesen.
-const GARN = /garn|wolle|knäuel|strang|lauflänge|\bLL\b|farbe|merino|alpaka|mohair|seide|leinen/i, KEIN_GARN = /nadel|markierer|schere|kn[oö]pf|hilfsfaden|bommel|maßband/i;
-const istGarn = t => /\d\s*(g|gramm)(?![\p{L}\p{N}])/iu.test(t) || (GARN.test(t) && !KEIN_GARN.test(t));
 seiten.pruefen = async p => {
   if (!p.plan) { gehe(zielFuer(p)); return null; }
   const plan = p.plan, garn = plan.material.filter(e => istGarn(e.text)), groessen = p.vorlage?.groessen.length > 1;
@@ -680,6 +676,7 @@ seiten.pruefen = async p => {
     h('main', {},
       groessen && h('p', { class: 'leiser' }, `Laut Anleitung für Größe ${plan.groesse}`),
       h('div', { class: 'block' }, gruppe('Garn', garn.length ? garn : plan.material), gruppe('Nadeln', plan.nadeln), gruppe('Maschenprobe', plan.maschenprobe)),
+      h('section', { class: 'block' }, h('h2', {}, 'Deine Garnfarbe'), h('p', { class: 'klein' }, 'In dieser Farbe füllt sich die Zeichnung, wenn ein Teil fertig ist.'), farbwahl(p)),
       probeKurz(p) && h('p', {}, h('strong', {}, probeKurz(p))),
       h('a', { class: 'knopf breit', href: '#/probe/' + p.id }, 'Maschenprobe vergleichen'),
       knopf(p.gestartet ? 'Zurück zum Stricken' : 'Losstricken', () => losstricken(p), 'haupt breit')),
@@ -905,7 +902,7 @@ function schrittBearbeiten(s, fertig) {
 
 // ----- Strickansicht -----
 
-const ansicht = { id: null, schritt: null, teile: {}, davor: false, danach: false };
+const ansicht = { id: null, schritt: null, teile: {}, davor: false, danach: false, plan: false };
 let gesperrtBis = 0; // schützt nach einem Schrittwechsel vor versehentlichem Doppeltippen
 
 seiten.stricken = async p => {
@@ -971,16 +968,16 @@ seiten.stricken = async p => {
   };
 
   // Übersicht der großen Teile. Der aktuelle ist aufgeklappt.
-  const teile = h('section', { class: 'teile' }, h('h2', {}, 'Dein Plan'), s && h('button', { type: 'button', class: 'zeichenflaeche', 'aria-label': 'Zeichnung und Farbe ändern', onclick: () => zeichnungWaehlen(p) }, zeichne(p)), abschnitte.map((a, i) => {
+  const teile = h('details', { class: 'teile', open: ansicht.plan, ontoggle: ev => { if (ev.target === ev.currentTarget) ansicht.plan = ev.target.open; } }, h('summary', {}, 'Alle Teile und Aufgaben'), abschnitte.map((a, i) => {
     const offen = a.schritte.filter(x => !fs.standVon(p, x.id).fertig).length, fertig = !offen, dran = i === ai;
     return h('details', { class: 'teil' + (fertig ? ' fertig' : dran ? ' dran' : ''), open: ansicht.teile[a.id] ?? dran, ontoggle: ev => { ansicht.teile[a.id] = ev.target.open; } },
-      h('summary', {}, fertig ? markierer(anhaengerNr(p, i)) : leererRing(), h('span', { class: 'teil-name' }, h('small', {}, `Teil ${i + 1}`), a.name), h('span', { class: 'klein' }, fertig ? '✓ fertig' : offen < a.schritte.length ? `${a.schritte.length - offen} von ${a.schritte.length} Aufgaben` : `${offen} ${offen === 1 ? 'Aufgabe' : 'Aufgaben'}`)),
+      h('summary', {}, h('span', { class: 'teil-name' }, h('small', {}, `Teil ${i + 1}`), a.name), h('span', { class: 'klein' }, fertig ? '✓ fertig' : offen < a.schritte.length ? `${a.schritte.length - offen} von ${a.schritte.length} Aufgaben` : `${offen} ${offen === 1 ? 'Aufgabe' : 'Aufgaben'}`)),
       a.schritte.map(x => (x === s ? h('p', { class: 'hier' }, kreis(false, true), h('span', {}, x.titel), h('span', { class: 'marke-klein' }, 'Jetzt')) : zeileFuer(x, fs.standVon(p, x.id).fertig))));
   }));
 
   if (!s) {
     return [kopfteil, h('main', {}, h('section', { class: 'aktuell geschafft' }, h('h2', {}, 'Geschafft!'), h('p', { class: 'was' }, `„${p.name}“ ist fertig gestrickt.`), zuletztZeile(p),
-      zeichne(p), h('div', { class: 'nadelreihe' }, verdient(p).map(x => markierer(x))), knopf('Ins Archiv legen', async () => { p.archiviert = true; await speichern(p); gehe(''); }, 'haupt breit')), teile)];
+      zeichne(p), knopf('Ins Archiv legen', async () => { p.archiviert = true; await speichern(p); gehe(''); }, 'haupt breit')), teile)];
   }
 
   const n = fs.standVon(p, s.id).n, z = fs.zaehlung(s), pos = fs.positionsText(s, n), jetzt = fs.detailsFuer(s, n);
@@ -1051,20 +1048,32 @@ function hakenliste(p, s, n, z, tun) {
     !z.offen && z.gesamt > n + 1 + DANACH && knopf(ansicht.danach ? 'Weniger anzeigen' : `Alle bis ${z.gesamt} anzeigen`, umschalten('danach'), 'leise links'));
 }
 
-// Belohnung: Die Zeichnung färbt sich ein, Markierer fallen, und zu jedem fertigen Teil gehört ein Anhänger
+// Belohnung: Die Zeichnung färbt sich ein, und Maschenmarkierer fallen
 const zeichne = (p, neu) => zeichnung(p, p.plan.abschnitte.map(a => ({ name: a.name, anteil: a.schritte.every(s => fs.standVon(p, s.id).fertig) ? 1 : Math.min(.97, fs.abschnittStand(p, a).prozent / 100) })), neu);
-const verdient = p => p.plan.abschnitte.map((a, i) => [a, i]).filter(([a]) => a.schritte.length && a.schritte.every(s => fs.standVon(p, s.id).fertig)).map(([, i]) => anhaengerNr(p, i));
+
+/** Farbfelder und freie Farbe. danach() läuft nach jeder Wahl. */
+function farbwahl(p, danach = () => {}) {
+  const eigene = h('input', { type: 'color', 'aria-label': 'Andere Farbe wählen' });
+  const waehle = f => { p.farbe = f; zeige(); speichern(p); danach(); };
+  const felder = WOLLE.map(([name, f]) => h('button', { type: 'button', 'aria-label': name, title: name, 'data-farbe': f, style: `background:${f}`, onclick: () => waehle(f) }));
+  const andere = h('label', { class: 'andere' }, eigene, h('span', {}, 'Andere'));
+  const zeige = () => {
+    const f = garnfarbe(p), bekannt = WOLLE.some(([, x]) => x === f);
+    felder.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.farbe === f)));
+    eigene.value = f; andere.classList.toggle('gewaehlt', !bekannt);
+  };
+  eigene.addEventListener('input', () => waehle(eigene.value));
+  zeige();
+  return h('div', { class: 'farbwahl', role: 'group', 'aria-label': 'Farbe der Wolle' }, felder, andere);
+}
 
 function zeichnungWaehlen(p) {
   return fenster('Zeichnung und Farbe', () => {
-    const inhalt = h('div', { class: 'feier' });
-    const malen = () => inhalt.replaceChildren(zeichne(p),
-      h('div', { class: 'farbwahl', role: 'group', 'aria-label': 'Farbe der Wolle' }, WOLLE.map(([name, farbe], i) => h('button', { type: 'button', 'aria-label': name, 'aria-pressed': String((p.farbe || 0) === i), style: `background:${farbe}`, onclick: () => setzen({ farbe: i }) }))),
-      h('label', { class: 'feld' }, h('span', {}, 'Was strickst du?'), h('select', { onchange: e => setzen({ form: e.target.value || null }) },
-        h('option', { value: '', selected: !p.form }, 'Automatisch erkennen'), Object.entries(FORMEN).map(([k, t]) => h('option', { value: k, selected: p.form === k }, t)))));
-    const setzen = async neu => { Object.assign(p, neu); malen(); await speichern(p); };
+    const bild = h('div', {}), malen = () => bild.replaceChildren(zeichne(p));
     malen();
-    return inhalt;
+    return h('div', { class: 'feier' }, bild, farbwahl(p, malen),
+      h('label', { class: 'feld' }, h('span', {}, 'Was strickst du?'), h('select', { onchange: e => { p.form = e.target.value || null; malen(); speichern(p); } },
+        h('option', { value: '', selected: !p.form }, 'Automatisch erkennen'), Object.entries(FORMEN).map(([k, t]) => h('option', { value: k, selected: p.form === k }, t)))));
   }).then(neuZeichnen);
 }
 
@@ -1078,12 +1087,11 @@ function markiererRegen() {
 }
 function belohnung(p, teil) {
   navigator.vibrate?.([40, 60, 40, 60, 120]);
-  const s = fs.aktuellerSchritt(p), nr = p.plan.abschnitte.indexOf(teil), anh = anhaengerNr(p, nr);
+  const s = fs.aktuellerSchritt(p), nr = p.plan.abschnitte.indexOf(teil);
   if (s) {
     const fertig = fs.fertigeTeile(p).length, alle = p.plan.abschnitte.length, naechster = p.plan.abschnitte.find(a => a.schritte.includes(s));
     fenster(`${teil.name} geschafft!`, zu => h('div', { class: 'feier fest' }, zeichne(p, nr),
       h('p', { class: 'gross' }, `${fertig} von ${alle} Teilen fertig`),
-      h('p', { class: 'gewinn' }, markierer(anh), h('span', {}, 'Dein neuer Maschenmarkierer: ', h('strong', {}, ANHAENGER[anh][0]))),
       knopf(`Weiter mit ${naechster.name}`, () => zu(), 'haupt breit')));
   }
   markiererRegen();
@@ -1181,7 +1189,7 @@ seiten.einstellungen = async () => {
     try {
       const { blob, anzahl } = await db.erstelleBackup();
       const d = new Date(), z = x => String(x).padStart(2, '0');
-      const name = `maschenplan-backup-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`;
+      const name = `knit-with-me-backup-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}.json`;
       const datei = new File([blob], name, { type: 'application/json' });
       // Auf dem iPhone ist „In Dateien sichern“ der verlässliche Weg, sonst der normale Download.
       if (/iPhone|iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) await teilenOderLaden(datei); else herunterladen(blob, name);
@@ -1220,7 +1228,7 @@ seiten.einstellungen = async () => {
       h('ul', {}, h('li', {}, offline ? 'Die App läuft auch ohne Internet.' : 'Die App ist noch nicht für die Nutzung ohne Internet bereit. Lade die Seite einmal neu.'),
         h('li', {}, sicher ? 'Der Browser schützt deine Daten vor automatischem Aufräumen.' : 'Der Browser könnte Daten löschen, wenn der Platz knapp wird. Installiere die App auf dem Startbildschirm und mache Backups.'),
         platz !== null && h('li', {}, `Belegter Speicher: ${(platz / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} MB`)),
-      h('p', { class: 'klein' }, 'Maschenplan schickt keine Daten ins Internet. PDF-Anzeige: PDF.js von Mozilla (Apache-Lizenz 2.0).')))];
+      h('p', { class: 'klein' }, 'Knit with me schickt keine Daten ins Internet. PDF-Anzeige: PDF.js von Mozilla (Apache-Lizenz 2.0).')))];
 };
 
 // ---------- Start ----------

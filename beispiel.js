@@ -1,9 +1,9 @@
-// Maschenplan – selbst ausgedachtes Beispielprojekt: Mütze „Nordwind“ in 2 Größen.
+// Knit with me – selbst ausgedachtes Beispielprojekt: Mütze „Nordwind“ in 2 Größen.
 import { pruefeDaten } from './format.js';
 import { neuesProjekt, neueId, speichereDatei, speichereProjekt } from './daten.js';
 
 const ORIGINAL = `MÜTZE „NORDWIND“
-(selbst ausgedachte Beispielanleitung der App Maschenplan)
+(selbst ausgedachte Beispielanleitung der App „Knit with me“)
 
 Größen: S/M (Kopfumfang 50–53 cm) und L (54–58 cm)
 Höhe der fertigen Mütze, geblockt: ca. 22 (25) cm

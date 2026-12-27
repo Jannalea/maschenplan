@@ -35,7 +35,7 @@ main { max-width: 42rem; margin: 0 auto; padding: 1rem max(1rem, env(safe-area-i
 :focus-visible { outline: 3px solid var(--beere); outline-offset: 2px; }
 .versteckt { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 label.knopf:focus-within { outline: 3px solid var(--beere); outline-offset: 2px; }
-input:not([type=checkbox]):not([type=file]), textarea, select { width: 100%; min-height: 48px; padding: .65rem .8rem; border: 1px solid var(--leise); border-radius: 12px; background: var(--flaeche); color: var(--tinte); font: inherit; }
+input:not([type=checkbox], [type=file], [type=color]), textarea, select { width: 100%; min-height: 48px; padding: .65rem .8rem; border: 1px solid var(--leise); border-radius: 12px; background: var(--flaeche); color: var(--tinte); font: inherit; }
 textarea { resize: vertical; }
 .feld { display: grid; gap: .3rem; align-content: start; } .feld > span { font-weight: 600; } .feld small { color: var(--leise); font-size: .9375rem; }
 .doppelt { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; align-items: end; }
@@ -121,6 +121,7 @@ blockquote { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--linie
 .hakenzeile.dran { background: var(--beere-hell); min-height: 62px; } .hakenzeile.dran .kreis { border-color: var(--beere); border-width: 3px; } .dran .nummer { font-size: 1.6rem; font-weight: 800; } .dran .stichworte { color: var(--tinte); font-weight: 700; }
 
 /* Teile und Belohnung */
+.teile > summary { padding: 0 .2rem; } .teile > .teil { margin-bottom: .6rem; }
 .teile { display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr); } .teil { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 16px; padding: .2rem 1rem; } .teil.dran { border-color: var(--beere); } .teil-name { flex: 1; min-width: 0; } .teil summary > .klein { font-weight: 400; } .teil.fertig summary > .klein { color: var(--moos); font-weight: 600; } .teil summary::after { margin-left: 0; } .teil-name { display: grid; line-height: 1.25; } .teil-name small { font-size: .8125rem; font-weight: 400; color: var(--leise); } .teil > summary { min-height: 56px; }
 /* Aufgaben stehen eingerückt unter ihrem Teil */
 .teil > :not(summary) { margin-left: .75rem; } .teil .schrittzeile summary { font-weight: 400; min-height: 46px; } .teil .schrittzeile > :not(summary) { margin-left: 2rem; } .teil .schrittzeile summary::after { margin-left: auto; } .teil .schrittzeile.erledigt summary { color: var(--leise); }
@@ -129,11 +130,10 @@ blockquote { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--linie
 .zeichnung { display: block; width: 100%; max-width: 21rem; max-height: 11rem; margin: 0 auto; } .feier .zeichnung, .geschafft .zeichnung { max-height: 14rem; } .karte > .zeichnung { max-height: 7.5rem; }
 .z-leer { fill: var(--tief); opacity: .55; } .z-rand { fill: none; stroke: var(--leise); stroke-width: 1.3; stroke-linejoin: round; } .z-naht { fill: none; stroke: var(--leise); stroke-width: 1; stroke-dasharray: 3 3; } .z-text { fill: var(--leise); font: 9px system-ui, sans-serif; } .z-nadel { stroke: var(--leise); stroke-width: 5; stroke-linecap: round; } .z-knauf { fill: var(--beere); } .z-ring { fill: none; stroke: var(--leise); stroke-width: 2.5; stroke-dasharray: 5 4; }
 .z-wolle.halb { opacity: .6; } .z-wolle.neu { animation: faerben 1.6s .5s ease-out both; } @keyframes faerben { from { opacity: 0; } }
-.zeichenflaeche { border: 0; background: none; padding: .2rem 0 .4rem; cursor: pointer; color: inherit; }
-.markierer { width: 30px; height: 39px; flex: none; } .teil .markierer { width: 27px; height: 35px; }
-.nadelreihe { display: flex; flex-wrap: wrap; gap: .5rem .35rem; } .nadelreihe .markierer { width: 34px; height: 60px; padding-top: 0; background: linear-gradient(var(--leise), var(--leise)) 0 12px / 100% 4px no-repeat; } .nadelreihe { gap: .5rem 0; } .geschafft .nadelreihe { justify-content: center; }
-.feier { display: grid; gap: .9rem; text-align: center; } .feier.fest { padding-bottom: 3.6rem; } .feier .feld { text-align: left; } .gewinn { display: flex; align-items: center; justify-content: center; gap: .6rem; text-align: left; } .gewinn .markierer { width: 48px; height: 62px; }
-.farbwahl { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; } .farbwahl button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--flaeche); cursor: pointer; } .farbwahl [aria-pressed=true] { box-shadow: 0 0 0 3px var(--tinte); }
+.markierer { width: 30px; height: 39px; flex: none; }
+.feier { display: grid; gap: .9rem; text-align: center; } .feier.fest { padding-bottom: 3.6rem; } .feier .feld { text-align: left; }
+.farbwahl { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .55rem; } .block .farbwahl { justify-content: flex-start; } .farbwahl button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--leise); cursor: pointer; } .farbwahl :is([aria-pressed=true], .gewaehlt input) { outline: 3px solid var(--tinte); outline-offset: 2px; }
+.andere { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; } .andere input { width: 44px; height: 44px; padding: 0; border: 1px solid var(--leise); border-radius: 50%; background: none; overflow: hidden; cursor: pointer; } .andere input::-webkit-color-swatch-wrapper { padding: 0; } .andere input::-webkit-color-swatch { border: 0; border-radius: 50%; } .andere input { -webkit-appearance: none; appearance: none; } .andere:not(.gewaehlt) input { background: conic-gradient(#d33, #e90, #dd3, #4a4, #39c, #64b, #c4a, #d33); } .andere:not(.gewaehlt) input::-webkit-color-swatch { opacity: 0; }
 .regen { position: fixed; inset: 0; z-index: 30; width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; pointer-events: none; animation: weg .7s 4.4s both; } .regen i { position: absolute; bottom: var(--boden); animation: fallen cubic-bezier(.5, 0, .9, .6) both; } .regen .markierer { display: block; }
 @keyframes fallen { 0% { transform: translateY(-115vh); } 78% { transform: translateY(0) rotate(var(--dreh)); } 88% { transform: translateY(-1.6rem) rotate(var(--dreh)); animation-timing-function: ease-in; } 100% { transform: rotate(var(--dreh)); } } @keyframes weg { to { opacity: 0; } }
 

@@ -1,4 +1,4 @@
-// Zeichnung des Strickstücks, die sich Teil für Teil einfärbt, und die Maschenmarkierer zum Sammeln.
+// Zeichnung des Strickstücks, die sich Teil für Teil einfärbt, und die fallenden Maschenmarkierer.
 
 const NS = 'http://www.w3.org/2000/svg';
 function sv(tag, eig, ...kinder) {
@@ -8,7 +8,27 @@ function sv(tag, eig, ...kinder) {
   return e;
 }
 
-export const WOLLE = [['Beere', '#b5475f'], ['Senf', '#cf9130'], ['Moos', '#6f8a4e'], ['Petrol', '#3f7f8c'], ['Flieder', '#8468ab'], ['Rosa', '#cf7f9c'], ['Jeans', '#4d6fae'], ['Natur', '#b59a78']];
+export const WOLLE = [['Bordeaux', '#8a2a42'], ['Rot', '#c0392f'], ['Rosa', '#d989a5'], ['Orange', '#cc6a33'], ['Gelb', '#d9a02f'], ['Grün', '#6f8a4e'], ['Petrol', '#3f7f8c'], ['Blau', '#4568a8'], ['Lila', '#8468ab'], ['Braun', '#8a5f3f'], ['Creme', '#ece0c8'], ['Grau', '#8f8f94'], ['Schwarz', '#34313a']];
+const FARBWOERTER = [
+  ['bordeaux|weinrot|burgund|burgundy|beere', 0], ['rosa|pink|rosé', 2], ['rot|kirsch', 1], ['orange|rost|terracotta|terrakotta', 3], ['gelb|senf|ocker|curry|mustard', 4],
+  ['grün|moos|oliv|salbei|green', 5], ['petrol|türkis|teal|mint', 6], ['blau|jeans|marine|navy|denim|blue', 7], ['lila|flieder|violett|lavendel|purple', 8], ['braun|camel|cognac|brown', 9],
+  ['creme|natur|beige|ecru|weiß|cream|white', 10], ['grau|silber|anthrazit|grey|gray', 11], ['schwarz|black', 12],
+].map(([w, i]) => [w.split('|'), i]);
+const GARN = /garn|wolle|knäuel|strang|lauflänge|\bLL\b|farbe|merino|alpaka|mohair|seide|leinen/i, KEIN_GARN = /nadel|markierer|schere|kn[oö]pf|hilfsfaden|bommel|maßband/i;
+export const istGarn = t => !KEIN_GARN.test(t) && (GARN.test(t) || /\d\s*(g|gramm)(?![\p{L}\p{N}])/iu.test(t));
+
+/** Farbe des Garns: selbst gewählt, sonst aus der Anleitung gelesen („Hauptfarbe Bordeaux“), sonst Bordeaux */
+export function garnfarbe(p) {
+  if (/^#[0-9a-f]{6}$/i.test(p.farbe || '')) return p.farbe;
+  const texte = (p.plan?.material || []).map(e => e.text).filter(istGarn);
+  texte.sort((a, b) => /hauptfarbe|farbe a\b/i.test(b) - /hauptfarbe|farbe a\b/i.test(a));
+  for (const t of texte) for (const wort of t.toLowerCase().split(/[^\p{L}]+/u)) {
+    const f = wort && FARBWOERTER.find(([w]) => w.some(x => wort.endsWith(x)));
+    if (f) return WOLLE[f[1]][1];
+  }
+  return WOLLE[0][1];
+}
+const istHell = f => [1, 3, 5].reduce((x, i, k) => x + parseInt(f.slice(i, i + 2), 16) * [.3, .59, .11][k], 0) > 185;
 export const FORMEN = { jacke: 'Strickjacke', pullover: 'Pullover', weste: 'Weste oder Top', muetze: 'Mütze', schal: 'Schal', socken: 'Socken', tuch: 'Dreieckstuch', anderes: 'Etwas anderes' };
 
 /** Form am Namen des Projekts und seiner Teile erkennen. Von Hand gewählt geht vor. */
@@ -119,9 +139,9 @@ export function zuordnen(form, namen) {
 let nummer = 0;
 /** teile: [{ name, anteil 0..1 }], neu = Nummer des gerade fertig gewordenen Teils */
 export function zeichnung(p, teile, neu = -1) {
-  const form = formVon(p), bild = zuordnen(form, teile.map(t => t.name)), id = `z${++nummer}`, farbe = (WOLLE[p.farbe] || WOLLE[0])[1];
+  const form = formVon(p), bild = zuordnen(form, teile.map(t => t.name)), id = `z${++nummer}`, farbe = garnfarbe(p), strich = istHell(farbe) ? '#5d4c3a' : '#fff';
   const fertig = teile.filter(t => t.anteil >= 1).length;
-  const maschen = sv('pattern', { id: id + 'm', width: 7, height: 6, patternUnits: 'userSpaceOnUse' }, sv('rect', { width: 7, height: 6, fill: farbe }), sv('path', { d: 'M.8,.8L3.5,4.6L6.2,.8', fill: 'none', stroke: '#fff', 'stroke-opacity': .42, 'stroke-width': 1.2, 'stroke-linecap': 'round' }));
+  const maschen = sv('pattern', { id: id + 'm', width: 7, height: 6, patternUnits: 'userSpaceOnUse' }, sv('rect', { width: 7, height: 6, fill: farbe }), sv('path', { d: 'M.8,.8L3.5,4.6L6.2,.8', fill: 'none', stroke: strich, 'stroke-opacity': .42, 'stroke-width': 1.2, 'stroke-linecap': 'round' }));
   const rippen = sv('pattern', { id: id + 'r', width: 5, height: 5, patternUnits: 'userSpaceOnUse' }, sv('rect', { width: 5, height: 5, fill: farbe }), sv('rect', { width: 1.6, height: 5, fill: '#000', 'fill-opacity': .22 }));
   const defs = sv('defs', {}, maschen, rippen), alles = [];
   bild.flaechen.forEach((f, i) => {
@@ -154,7 +174,7 @@ export function zeichnung(p, teile, neu = -1) {
 
 // ----- Maschenmarkierer: Ring mit Anhänger, gezeichnet auf 40 x 52 -----
 const F = (d, fill, mehr) => ['path', { d, fill, ...mehr }], L = (d, stroke, w = 2) => ['path', { d, fill: 'none', stroke, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }];
-export const ANHAENGER = [
+const ANHAENGER = [
   ['Schaf', [L('M15,42V47M25,42V47', '#4a3f3a', 2.5), F(kreisPfad(13, 35, 7) + kreisPfad(20, 31, 7.5) + kreisPfad(27, 35, 7) + kreisPfad(20, 38, 7), '#f3ead9', { stroke: '#c9b99c' }), F('M27,28q8,-2 8,5q-1,6 -6,5q-5,-2 -2,-10Z', '#4a3f3a'), F(kreisPfad(31.5, 32, 1), '#fff')]],
   ['Herz', [F(herz(20, 34, 1.9), '#c8445f')]],
   ['Teetasse', [L('M28,30q8,0 7,6q-1,5 -8,4', '#3f7f8c', 2.5), F('M9,27H29V36Q28,46 19,46Q10,46 9,36Z', '#3f7f8c'), F('M9,30H29V33H9Z', '#d9eef0'), L('M15,23q-2,-2 0,-4M22,23q-2,-2 0,-4', '#9a9087', 1.5)]],
@@ -169,11 +189,4 @@ export const ANHAENGER = [
 export function markierer(nr, ringfarbe = '#c9974a') {
   const [name, teile] = ANHAENGER[nr % ANHAENGER.length];
   return sv('svg', { class: 'markierer', viewBox: '0 0 40 52', role: 'img', 'aria-label': `Maschenmarkierer ${name}` }, sv('circle', { cx: 20, cy: 10, r: 8, fill: 'none', stroke: ringfarbe, 'stroke-width': 2.6 }), teile.map(([t, e]) => sv(t, e)));
-}
-export const leererRing = () => sv('svg', { class: 'markierer offen', viewBox: '0 0 40 52', 'aria-hidden': 'true' }, sv('circle', { class: 'z-ring', cx: 20, cy: 26, r: 13 }));
-/** Jedes Projekt beginnt bei einem anderen Anhänger, danach geht es der Reihe nach */
-export function anhaengerNr(p, i) {
-  let s = 0;
-  for (const c of String(p.id)) s = (s * 31 + c.charCodeAt(0)) >>> 0;
-  return (s + i) % ANHAENGER.length;
 }
