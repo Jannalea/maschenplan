@@ -1088,11 +1088,18 @@ const KNAEUEL = ['#b5475f', '#d08a3c', '#6f8a4e', '#3f7f8c', '#7a5aa0', '#c46a8f
 
 function markiererRegen() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelector('.regen')?.remove();
   const zufall = (a, b) => a + Math.random() * (b - a);
-  const k = h('div', { class: 'regen', 'aria-hidden': 'true' }, Array.from({ length: 34 }, (_, i) => h('i', { style: `left:${zufall(-2, 94).toFixed(1)}%;--boden:${zufall(0, 2.1).toFixed(1)}rem;--dreh:${Math.round(zufall(-420, 420))}deg;animation-delay:${zufall(0, 1.1).toFixed(2)}s;animation-duration:${zufall(1.1, 1.8).toFixed(2)}s` }, markierer(i, WOLLE[i % WOLLE.length][1]))));
+  // Abwechselnd von links und rechts hereingeworfen: --x seitlicher Weg, --start und --hoch Höhe beim Abwurf und am höchsten Punkt
+  const k = h('div', { class: 'regen', 'aria-hidden': 'true' }, Array.from({ length: 34 }, (_, i) => {
+    const links = i % 2 === 0, ziel = links ? zufall(-1, 62) : zufall(32, 93), start = zufall(30, 45);
+    const zeit = `animation-delay:${zufall(0, .9).toFixed(2)}s;animation-duration:${zufall(1.9, 2.5).toFixed(2)}s`;
+    return h('i', { style: `left:${ziel.toFixed(1)}%;bottom:${zufall(0, 2.1).toFixed(1)}rem;--x:${(links ? -ziel - 14 : 104 - ziel).toFixed(1)}vw;${zeit}` },
+      h('b', { style: `--start:-${start.toFixed(0)}vh;--hoch:-${(start + zufall(22, 45)).toFixed(0)}vh;--dreh:${Math.round(zufall(300, 700) * (links ? 1 : -1))}deg;${zeit}` }, markierer(i, WOLLE[i % WOLLE.length][1])));
+  }));
   document.body.append(k);
   if (k.showPopover) { k.popover = 'manual'; k.showPopover(); }
-  setTimeout(() => k.remove(), 5200);
+  setTimeout(() => k.remove(), 5600);
 }
 function belohnung(p, teil) {
   navigator.vibrate?.([40, 60, 40, 60, 120]);

@@ -1,6 +1,6 @@
 // Knit with me – hält die App auf dem Gerät vor, damit sie ohne Internet läuft.
 // Wer Dateien ändert, erhöht hier die Nummer. Dann holen sich Handys die neue Fassung.
-const FASSUNG = 'maschenplan-v15';
+const FASSUNG = 'maschenplan-v16';
 const DATEIEN = [
   './', 'index.html', 'styles.css', 'thema.js', 'app.js', 'daten.js', 'format.js', 'fortschritt.js',
   'glossar.js', 'beispiel.js', 'original.js', 'probe.js', 'zeichnung.js', 'pdf.min.js', 'pdf.worker.min.js', 'manifest.webmanifest',
