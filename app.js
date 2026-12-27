@@ -310,7 +310,7 @@ seiten.start = async () => {
   const karten = await Promise.all((zeigeArchiv ? archiv : aktiv).map(projektkarte));
   return [
     h('header', { class: 'kopf' }, h('h1', { class: 'marke' }, 'Maschenplan'),
-      h('a', { class: 'knopf', href: '#/glossar' }, 'Glossar'), h('a', { class: 'knopf rund', href: '#/einstellungen', 'aria-label': 'Einstellungen' }, '⚙')),
+      h('a', { class: 'knopf rund', href: '#/einstellungen', 'aria-label': 'Einstellungen' }, '⚙')),
     h('main', {},
       archiv.length > 0 && h('div', { class: 'umschalter', role: 'group', 'aria-label': 'Projekte filtern' },
         knopf(`Aktiv (${aktiv.length})`, () => { zeigeArchiv = false; zeigeSeite(); }, '', { 'aria-pressed': String(!zeigeArchiv) }),
@@ -441,7 +441,7 @@ seiten.neu = async () => {
       return;
     }
     if (selbst) {
-      p.plan = { groesse: '', material: [], nadeln: [], maschenprobe: [], hinweise: [], abkuerzungen: [], abschnitte: [{ id: db.neueId(), name: 'Abschnitt 1', schritte: [] }] };
+      p.plan = { groesse: '', material: [], nadeln: [], maschenprobe: [], hinweise: [], abkuerzungen: [], abschnitte: [{ id: db.neueId(), name: 'Teil 1', schritte: [] }] };
     }
     if (!await speichern(p)) { laeuft = false; return; }
     if (foto) await setzeFoto(p, foto);
@@ -467,7 +467,7 @@ seiten.neu = async () => {
       h('p', { class: 'klein' }, 'Ohne eigenes Foto nehme ich eines aus dem PDF, wenn dort eines ist.'),
       fehler,
       knopf('Weiter', () => anlegen(false), 'haupt breit'),
-      knopf('Schritte lieber selbst eintippen', () => anlegen(true), 'leise breit')),
+      knopf('Aufgaben lieber selbst eintippen', () => anlegen(true), 'leise breit')),
   ];
 };
 
@@ -492,34 +492,63 @@ async function anleitungstext(p) {
 }
 
 const CLAUDE = 'https://claude.ai/new';
+async function kopieren(text, ok) {
+  try { await navigator.clipboard.writeText(text); if (ok) melde(ok); return true; } catch {
+    const t = h('textarea', { value: text, readonly: true });
+    ([...document.querySelectorAll('dialog[open]')].at(-1) || document.body).append(t); t.select();
+    const geklappt = document.execCommand('copy'); t.remove();
+    if (!geklappt) melde('Kopieren hat nicht geklappt.'); else if (ok) melde(ok);
+    return geklappt;
+  }
+}
+/** Kopiert den Text, wird grün und wechselt nach 2,5 Sekunden zu Claude */
+function claudeKnopf(text) {
+  const k = knopf('Kopieren und Claude öffnen', async () => {
+    if (k.classList.contains('kopiert') || !await kopieren(text())) return;
+    const nr = lauf;
+    k.classList.add('kopiert');
+    k.textContent = '✓ Kopiert, Claude öffnet sich …';
+    navigator.vibrate?.(20);
+    setTimeout(() => {
+      k.classList.remove('kopiert');
+      k.textContent = 'Kopieren und Claude öffnen';
+      if (nr === lauf && k.isConnected && document.visibilityState === 'visible') location.href = CLAUDE;
+    }, 2500);
+  }, 'haupt breit');
+  return k;
+}
+
+/** Frage zu einer Aufgabe. Claude bekommt alles mit, was es zum Antworten braucht. */
+function frageClaude(p, s) {
+  const teil = p.plan.abschnitte.find(a => a.schritte.includes(s)), n = fs.standVon(p, s.id).n, dran = s === fs.aktuellerSchritt(p);
+  const jetzt = dran ? fs.detailsFuer(s, n) : [];
+  const bezug = [s.was, s.wie, s.original, ...s.reihenDetails.map(d => d.text)].join(' ');
+  const woerter = new Set(bezug.split(/[^\p{L}\p{N}]+/u));
+  const kuerzel = p.plan.abkuerzungen.filter(a => woerter.has(a.kuerzel) || (/[^\p{L}\p{N}]/u.test(a.kuerzel) && bezug.includes(a.kuerzel)));
+  const text = frage => [
+    `Ich stricke „${p.name}“${p.plan.groesse && p.vorlage?.groessen.length > 1 ? `, Größe ${p.plan.groesse}` : ''} und verstehe eine Stelle nicht.`,
+    `Meine Frage: ${frage || 'Bitte erkläre mir diese Aufgabe ganz einfach.'}`,
+    [`Teil: ${teil.name}`, `Aufgabe: ${s.titel}`, s.was, s.wie, kurzinfo(s) && `Umfang: ${kurzinfo(s)}`,
+      dran && fs.positionsText(s, n) && `Ich bin gerade bei: ${fs.positionsText(s, n)}`, ...jetzt.map(d => `In dieser ${s.einheit || 'Reihe'}: ${d.text}`)].filter(Boolean).join('\n'),
+    s.original && `So steht es in der Anleitung (dort eventuell mit mehreren Größen):\n${s.original}`,
+    kuerzel.length && `Abkürzungen: ${kuerzel.map(a => `${a.kuerzel} = ${a.bedeutung}`).join(', ')}`,
+    p.plan.nadeln.length && `Nadeln: ${p.plan.nadeln.map(x => x.text).join(', ')}`,
+    'Antworte auf Deutsch, kurz und in einfachen Worten, Handgriff für Handgriff. Erfinde nichts. Wenn dir eine Angabe aus der Anleitung fehlt, frag mich danach.',
+  ].filter(Boolean).join('\n\n');
+  return fenster('Claude fragen', () => {
+    const f = feld(`Was ist bei „${s.titel}“ unklar?`, '', { mehrzeilig: true, placeholder: 'z. B. Wie stricke ich 2 Maschen rechts zusammen?' });
+    return [f, claudeKnopf(() => text(f.ein.value.trim())),
+      h('p', { class: 'klein' }, 'Kopiert werden deine Frage und die Angaben zu dieser Aufgabe. Füge sie bei Claude ins Textfeld ein. Lässt du das Feld leer, erklärt Claude dir die ganze Aufgabe.')];
+  });
+}
+
 seiten.einlesen = async p => {
   const { text: volltext, anhaengen, ausPdf } = await anleitungstext(p);
   const prompt = bauePrompt(volltext, anhaengen.length > 0, ausPdf);
-  const kopierknopf = knopf('Kopieren und Claude öffnen', async () => {
-    if (kopierknopf.classList.contains('kopiert')) return;
-    if (!await kopieren(prompt)) return;
-    const nr = lauf;
-    kopierknopf.classList.add('kopiert');
-    kopierknopf.textContent = '✓ Kopiert, Claude öffnet sich …';
-    navigator.vibrate?.(20);
-    setTimeout(() => {
-      kopierknopf.classList.remove('kopiert');
-      kopierknopf.textContent = 'Kopieren und Claude öffnen';
-      if (nr === lauf && document.visibilityState === 'visible') location.href = CLAUDE;
-    }, 2500);
-  }, 'haupt breit');
+  const kopierknopf = claudeKnopf(() => prompt);
   const eingabe = h('textarea', { id: 'json', rows: 8, spellcheck: 'false', autocapitalize: 'off', placeholder: 'Antwort von Claude hier einfügen', value: p.eingabe || '' });
   eingabe.addEventListener('input', () => { p.eingabe = eingabe.value; speichern(p); });
   const fehler = h('div', { role: 'alert' });
-  const kopieren = async (text, ok) => {
-    try { await navigator.clipboard.writeText(text); if (ok) melde(ok); return true; } catch {
-      const t = h('textarea', { value: text, readonly: true });
-      document.body.append(t); t.select();
-      const geklappt = document.execCommand('copy'); t.remove();
-      if (!geklappt) melde('Kopieren hat nicht geklappt. Öffne „Text ansehen“ und markiere ihn von Hand.'); else if (ok) melde(ok);
-      return geklappt;
-    }
-  };
   const pruefen = async () => {
     const e = pruefeAnleitung(eingabe.value);
     fehler.replaceChildren();
@@ -543,7 +572,7 @@ seiten.einlesen = async p => {
   return [
     kopf('Anleitung einlesen', p.plan ? 'pruefen/' + p.id : ''),
     h('main', {},
-      h('p', {}, 'Claude zerlegt deine Anleitung in einzelne Schritte. Das machst du im normalen Claude-Chat, einen besonderen Schlüssel brauchst du nicht.'),
+      h('p', {}, 'Claude zerlegt deine Anleitung in einzelne Aufgaben. Das machst du im normalen Claude-Chat, einen besonderen Schlüssel brauchst du nicht.'),
       h('section', { class: 'anleitungsschritt' }, h('h2', {}, '1. An Claude geben'),
         h('p', {}, volltext ? 'Deine Anleitung und der Auftrag für Claude werden zusammen kopiert. Danach öffnet sich Claude.' : 'Der Auftrag für Claude wird kopiert. Danach öffnet sich Claude.'),
         kopierknopf,
@@ -634,8 +663,8 @@ const detailName = (s, d) => `${s.einheit || 'Reihe'} ${d.reihe}${d.wiederholung
 
 async function losstricken(p) {
   const plan = p.plan, offen = offenePruefungen(plan);
-  if (!fs.alleSchritte(plan).length) { melde('Es gibt noch keinen Schritt. Lege mit „+ Schritt“ einen an.'); return; }
-  if (!p.gestartet && offen && !await frage('Trotzdem loslegen?', `${offen === 1 ? 'Eine Stelle ist' : offen + ' Stellen sind'} noch unklar. Bei den betroffenen Schritten erscheint der Hinweis beim Stricken noch einmal.`, 'Losstricken')) return;
+  if (!fs.alleSchritte(plan).length) { melde('Es gibt noch keine Aufgabe. Lege mit „+ Aufgabe“ eine an.'); return; }
+  if (!p.gestartet && offen && !await frage('Trotzdem loslegen?', `${offen === 1 ? 'Eine Stelle ist' : offen + ' Stellen sind'} noch unklar. Bei den betroffenen Aufgaben erscheint der Hinweis beim Stricken noch einmal.`, 'Losstricken')) return;
   plan.abschnitte = plan.abschnitte.filter(a => a.schritte.length);
   p.gestartet = true;
   fs.abgleichen(p);
@@ -655,7 +684,7 @@ seiten.pruefen = async p => {
     punkte.push(punkt(titel, plan[k].length ? h('ul', {}, plan[k].map(e => h('li', {}, e.text))) : h('p', { class: 'klein' }, 'Dazu steht nichts in der Anleitung.'),
       knopf('Ändern', () => gruppeBearbeiten(plan, k, titel, async geaendert => {
         await aendern();
-        if (geaendert && k !== 'maschenprobe') melde('Gespeichert. Die Schritte bleiben gleich. Passt deine Maschenprobe?', { text: 'Vergleichen', fn: () => gehe('probe/' + p.id) });
+        if (geaendert && k !== 'maschenprobe') melde('Gespeichert. Die Aufgaben bleiben gleich. Passt deine Maschenprobe?', { text: 'Vergleichen', fn: () => gehe('probe/' + p.id) });
       }), '', { 'aria-label': `${titel} ändern` })));
     if (k === 'maschenprobe') punkte.at(-1).append(h('div', { class: 'probezeile' }, probeKurz(p) && h('p', {}, h('strong', {}, probeKurz(p))), h('a', { class: 'knopf breit', href: '#/probe/' + p.id }, 'Mit meiner Probe vergleichen')));
   }
@@ -675,9 +704,9 @@ seiten.pruefen = async p => {
       gezeigt.length > 0 && h('h2', {}, 'Unklare Stellen'),
       gezeigt.length > 0 && h('ul', { class: 'pruefpunkte' }, gezeigt.map(([x, titel, s, bearbeiten]) => punkt(titel, [
         pruefHinweis(x.pruefenGrund), s && s.was !== s.titel && h('p', {}, s.was), s?.original && h('blockquote', {}, s.original)], ok(x), knopf('Ändern', bearbeiten)))),
-      rest > 0 && h('p', { class: 'klein' }, `${rest === 1 ? 'Eine weitere unklare Stelle ist' : rest + ' weitere unklare Stellen sind'} hier nicht aufgeführt. Sie rücken nach, sobald du oben etwas erledigst. Bei Schritten siehst du den Hinweis auch beim Stricken.`),
+      rest > 0 && h('p', { class: 'klein' }, `${rest === 1 ? 'Eine weitere unklare Stelle ist' : rest + ' weitere unklare Stellen sind'} hier nicht aufgeführt. Sie rücken nach, sobald du oben etwas erledigst. Bei Aufgaben siehst du den Hinweis auch beim Stricken.`),
       knopf(p.gestartet ? 'Fertig, zurück zum Stricken' : 'Losstricken', () => losstricken(p), 'haupt breit'),
-      h('div', { class: 'knopfreihe werkzeuge' }, knopf('Original ansehen', () => zeigeOriginal(p)), h('a', { class: 'knopf', href: '#/alles/' + p.id }, 'Alle Schritte ansehen'))),
+      h('div', { class: 'knopfreihe werkzeuge' }, knopf('Original ansehen', () => zeigeOriginal(p)), h('a', { class: 'knopf', href: '#/alles/' + p.id }, 'Alle Aufgaben ansehen'))),
   ];
 };
 seiten.pruefen.brauchtProjekt = true;
@@ -731,7 +760,7 @@ seiten.probe = async p => {
       const g = p.vorlage.groessen[v.andereGroesse.index];
       tipps.push(h('li', {}, h('strong', {}, `Oder stricke Größe ${g}. `), `Mit deiner Probe hat sie beim Maß ${v.andereGroesse.name} etwa ${dezimal(v.andereGroesse.breite)} cm, gewünscht sind ${dezimal(v.andereGroesse.ziel)} cm. Prüfe auch die Höhe.`, ' ', h('a', { href: '#/groesse/' + p.id }, 'Zur Größenauswahl')));
     }
-    if (v.breite.stufe === 'passt' && v.hoehe && v.hoehe.stufe !== 'passt') tipps.push(h('li', {}, 'Die Breite stimmt, deshalb brauchst du keine andere Nadel. Miss bei Schritten mit fester Reihenzahl nach und stricke lieber nach Zentimetern.'));
+    if (v.breite.stufe === 'passt' && v.hoehe && v.hoehe.stufe !== 'passt') tipps.push(h('li', {}, 'Die Breite stimmt, deshalb brauchst du keine andere Nadel. Miss bei Aufgaben mit fester Reihenzahl nach und stricke lieber nach Zentimetern.'));
     ergebnis.replaceChildren(...[
       h('h2', { class: 'urteil ' + schlimm }, { passt: '✓ Passt, du kannst loslegen', leicht: 'Kleine Abweichung', stark: 'Große Abweichung' }[schlimm]),
       satz(v.breite, 'Breite', 'breiter', 'schmaler', 'Maschen mehr', 'Maschen weniger'),
@@ -740,7 +769,7 @@ seiten.probe = async p => {
         h('tbody', {}, v.umgerechnet.map(x => h('tr', {}, h('td', {}, x.name), h('td', {}, dezimal(x.von) + (x.bis ? `–${dezimal(x.bis)}` : '') + ' cm'), h('td', {}, h('strong', {}, dezimal(x.neuVon) + (x.neuBis ? `–${dezimal(x.neuBis)}` : '') + ' cm'))))))
         : h('p', {}, `Zum Beispiel werden aus 50 cm Breite ${dezimal(50 * v.breite.faktor)} cm.`),
       tipps.length && h('h3', {}, 'Was du tun kannst'), tipps.length && h('ul', {}, tipps),
-      v.hoehe && v.hoehe.stufe !== 'passt' && h('p', { class: 'klein' }, 'Die Höhe weicht nur dort ab, wo die Anleitung Reihen vorgibt. Schritte wie „stricken bis 40 cm“ stimmen trotzdem.'),
+      v.hoehe && v.hoehe.stufe !== 'passt' && h('p', { class: 'klein' }, 'Die Höhe weicht nur dort ab, wo die Anleitung Reihen vorgibt. Aufgaben wie „stricken bis 40 cm“ stimmen trotzdem.'),
     ].filter(Boolean));
   };
   const fehler = h('p', { class: 'fehler', role: 'alert' });
@@ -763,7 +792,7 @@ seiten.probe = async p => {
       h('p', { class: 'klein' }, 'Stricke ein Stück von etwa 15 x 15 cm im Muster der Maschenprobe, wasche und trockne es wie das fertige Teil und zähle in der Mitte.'),
       h('div', { class: 'doppelt' }, m, r), h('div', { class: 'doppelt' }, cm, nadel)),
     fehler, ergebnis,
-    h('p', { class: 'kasten' }, h('span', {}, h('strong', {}, 'Die Anleitung bleibt unverändert. '), 'Dieser Vergleich rechnet nur aus, wie groß dein Teil wird. Maschenzahlen, Reihen und Schritte passt die App nicht an.')));
+    h('p', { class: 'kasten' }, h('span', {}, h('strong', {}, 'Die Anleitung bleibt unverändert. '), 'Dieser Vergleich rechnet nur aus, wie groß dein Teil wird. Maschenzahlen, Reihen und Aufgaben passt die App nicht an.')));
   return [kopf('Maschenprobe vergleichen', p.gestartet ? 'stricken/' + p.id : 'pruefen/' + p.id), seite];
 };
 seiten.probe.brauchtProjekt = true;
@@ -772,7 +801,7 @@ seiten.probe.brauchtProjekt = true;
 function gruppeBearbeiten(plan, k, titel, fertig) {
   return fenster(titel, zu => {
     const t = feld('Eine Angabe pro Zeile', plan[k].map(e => e.text.replace(/\s*\n\s*/g, ' ')).join('\n'), { mehrzeilig: true, rows: 7 });
-    return [h('p', { class: 'kasten' }, 'Du änderst hier nur diese Angabe. Maschenzahlen, Reihen und Schritte bleiben, wie sie in der Anleitung stehen. Ob es trotzdem passt, zeigt dir der Vergleich mit deiner Maschenprobe.'), t, knopf('Speichern', () => {
+    return [h('p', { class: 'kasten' }, 'Du änderst hier nur diese Angabe. Maschenzahlen, Reihen und Aufgaben bleiben, wie sie in der Anleitung stehen. Ob es trotzdem passt, zeigt dir der Vergleich mit deiner Maschenprobe.'), t, knopf('Speichern', () => {
       const alt = [...plan[k]], vorher = alt.map(e => e.text).join('\n');
       plan[k] = t.ein.value.split('\n').map(z => z.trim()).filter(Boolean).map(text => {
         const i = alt.findIndex(e => e.text.replace(/\s*\n\s*/g, ' ') === text);
@@ -796,7 +825,7 @@ seiten.alles = async p => {
     knopf('+ Eintrag', () => eintragBearbeiten(plan[k], -1, titel, aendern), 'leise links'));
 
   return [
-    kopf('Alle Schritte', p.gestartet ? 'stricken/' + p.id : p.vorlage ? 'pruefen/' + p.id : ''),
+    kopf('Alle Aufgaben', p.gestartet ? 'stricken/' + p.id : p.vorlage ? 'pruefen/' + p.id : ''),
     h('main', {},
       h('p', {}, 'Vergleiche die Zerlegung mit deinem Original. ', offen ? h('strong', {}, offen === 1 ? '1 Stelle ist unklar.' : `${offen} Stellen sind unklar.`) : 'Es sind keine unklaren Stellen markiert.'),
       h('div', { class: 'knopfreihe' },
@@ -809,12 +838,12 @@ seiten.alles = async p => {
         knopf('+ Abkürzung', () => kuerzelBearbeiten(plan.abkuerzungen, -1, aendern), 'leise links')),
       plan.abschnitte.map((a, ai) => h('section', { class: 'pruefblock' },
         h('div', { class: 'zeile' }, h('h2', {}, a.name), knopf('⋯', () => menue(a.name, [
-          ['Umbenennen', () => textfrage('Abschnitt umbenennen', 'Name', a.name, t => { a.name = t; aendern(); })],
+          ['Umbenennen', () => textfrage('Teil umbenennen', 'Name', a.name, t => { a.name = t; aendern(); })],
           ai < plan.abschnitte.length - 1 && [`Mit „${plan.abschnitte[ai + 1].name}“ zusammenlegen`, () => { a.schritte.push(...plan.abschnitte[ai + 1].schritte); plan.abschnitte.splice(ai + 1, 1); aendern(); }],
           ai > 0 && ['Nach oben schieben', () => verschieben(plan.abschnitte, ai, -1)],
           ai < plan.abschnitte.length - 1 && ['Nach unten schieben', () => verschieben(plan.abschnitte, ai, 1)],
-          plan.abschnitte.length > 1 && ['Abschnitt löschen', async () => { if (await frage('Abschnitt löschen?', `„${a.name}“ mit ${a.schritte.length} Schritten wird gelöscht.`, 'Löschen', true)) { plan.abschnitte.splice(ai, 1); aendern(); } }, 'gefahrtext'],
-        ]), 'rund', { 'aria-label': `Menü für Abschnitt ${a.name}` })),
+          plan.abschnitte.length > 1 && ['Teil löschen', async () => { if (await frage('Teil löschen?', `„${a.name}“ mit ${a.schritte.length} Aufgaben wird gelöscht.`, 'Löschen', true)) { plan.abschnitte.splice(ai, 1); aendern(); } }, 'gefahrtext'],
+        ]), 'rund', { 'aria-label': `Menü für Teil ${a.name}` })),
         a.schritte.map((s, si) => h('div', { class: 'eintrag schritt-eintrag' },
           h('h3', {}, s.titel), kurzinfo(s) && h('p', { class: 'fakten' }, kurzinfo(s)),
           s.was !== s.titel && h('p', {}, s.was), s.wie && h('p', { class: 'leiser' }, s.wie),
@@ -826,9 +855,9 @@ seiten.alles = async p => {
             knopf('Ändern', () => schrittBearbeiten(s, neu => { a.schritte[si] = neu; aendern(); }), '', { 'aria-label': `${s.titel} ändern` }),
             knopf('↑', () => verschieben(a.schritte, si, -1), 'rund', { 'aria-label': 'Nach oben', disabled: si === 0 }),
             knopf('↓', () => verschieben(a.schritte, si, 1), 'rund', { 'aria-label': 'Nach unten', disabled: si === a.schritte.length - 1 }),
-            knopf('Löschen', async () => { if (await frage('Schritt löschen?', `„${s.titel}“ wird gelöscht.`, 'Löschen', true)) { a.schritte.splice(si, 1); aendern(); } }, 'leise gefahrtext')))),
-        knopf('+ Schritt', () => schrittBearbeiten(null, neu => { a.schritte.push(neu); aendern(); }), 'leise links'))),
-      knopf('+ Abschnitt', () => textfrage('Neuer Abschnitt', 'Name', '', t => { plan.abschnitte.push({ id: db.neueId(), name: t, schritte: [] }); aendern(); }), 'breit'),
+            knopf('Löschen', async () => { if (await frage('Aufgabe löschen?', `„${s.titel}“ wird gelöscht.`, 'Löschen', true)) { a.schritte.splice(si, 1); aendern(); } }, 'leise gefahrtext')))),
+        knopf('+ Aufgabe', () => schrittBearbeiten(null, neu => { a.schritte.push(neu); aendern(); }), 'leise links'))),
+      knopf('+ Teil', () => textfrage('Neues Teil', 'Name', '', t => { plan.abschnitte.push({ id: db.neueId(), name: t, schritte: [] }); aendern(); }), 'breit'),
       knopf(p.gestartet ? 'Fertig, zurück zum Stricken' : 'Losstricken', () => losstricken(p), 'haupt breit'),
       p.vorlage && h('a', { class: 'knopf leise breit', href: '#/einlesen/' + p.id }, 'Andere Antwort von Claude einfügen')),
   ];
@@ -869,15 +898,15 @@ function kuerzelBearbeiten(liste, i, fertig) {
 }
 
 function schrittBearbeiten(s, fertig) {
-  return fenster(s ? 'Schritt ändern' : 'Neuer Schritt', zu => {
+  return fenster(s ? 'Aufgabe ändern' : 'Neue Aufgabe', zu => {
     const x = s || { einheit: 'Reihe', reihenDetails: [], reihen: null, wiederholungen: null, maschenDanach: null, seite: null };
     const titel = feld('Titel', x.titel), was = feld('Was tue ich?', x.was, { mehrzeilig: true }), wie = feld('Wie geht das?', x.wie, { mehrzeilig: true });
     const original = feld('Originaltext', x.original, { mehrzeilig: true });
     const einheit = h('select', {}, ['Reihe', 'Runde'].map(e => h('option', { value: e, selected: x.einheit === e }, e + 'n')));
-    const reihen = feld('Reihen/Runden in einem Durchgang', x.reihen, { zahl: true, hilfe: 'Leer lassen, wenn der Schritt keine Reihen hat.' });
+    const reihen = feld('Reihen/Runden in einem Durchgang', x.reihen, { zahl: true, hilfe: 'Leer lassen, wenn die Aufgabe keine Reihen hat.' });
     const wdh = feld('Durchgänge insgesamt', x.wiederholungen, { zahl: true });
-    const mass = feld('Oder stricken, bis …', x.bisMass, { placeholder: 'z. B. die Arbeit 40 cm lang ist', hilfe: 'Für Schritte ohne feste Reihenzahl. „Durchgänge“ dann leer lassen.' });
-    const danach = feld('Maschen nach dem Schritt', x.maschenDanach, { zahl: true });
+    const mass = feld('Oder stricken, bis …', x.bisMass, { placeholder: 'z. B. die Arbeit 40 cm lang ist', hilfe: 'Für Aufgaben ohne feste Reihenzahl. „Durchgänge“ dann leer lassen.' });
+    const danach = feld('Maschen nach der Aufgabe', x.maschenDanach, { zahl: true });
     const seite = feld('Seite im Original', x.seite, { zahl: true });
     const schrift = schalter('Wird nach Strickschrift gestrickt', x.strickschrift);
     const pf = pruefFelder(x), fehler = h('p', { class: 'fehler', role: 'alert' });
@@ -889,7 +918,7 @@ function schrittBearbeiten(s, fertig) {
       zeilen.push(r); details.append(k);
     };
     x.reihenDetails.forEach(neueZeile);
-    return [s && h('p', { class: 'kasten' }, 'Du änderst nur diesen Schritt. Prüfe selbst, ob die folgenden Schritte noch dazu passen, zum Beispiel die Maschenzahlen.'), titel, was, wie,
+    return [s && h('p', { class: 'kasten' }, 'Du änderst nur diese Aufgabe. Prüfe selbst, ob die folgenden Aufgaben noch dazu passen, zum Beispiel die Maschenzahlen.'), titel, was, wie,
       h('label', { class: 'feld' }, h('span', {}, 'Gestrickt wird in'), einheit), h('div', { class: 'doppelt' }, reihen, wdh), mass, danach,
       h('h3', {}, 'Besonderheiten einzelner Reihen'), details, knopf('+ Reihe', () => neueZeile(null), 'leise links'),
       original, seite, schrift, pf.knoten, fehler,
@@ -904,7 +933,7 @@ function schrittBearbeiten(s, fertig) {
           const nr = leseZahl(r.reihe, 1, fehler), wh = leseZahl(r.wdh, 1, fehler), m = leseZahl(r.maschen, 0, fehler), txt = r.text.ein.value.trim();
           if ([nr, wh, m].includes(undefined)) return;
           if (!nr || !txt) { fehler.textContent = 'Bei den Besonderheiten fehlt eine Reihennummer oder der Text.'; return; }
-          if (nr > (z[0] || 1) || (wh && !(mass.ein.value.trim() && !z[1]) && wh > (z[1] || 1))) { fehler.textContent = `Reihe ${nr}${wh ? `, Durchgang ${wh}` : ''} gibt es in diesem Schritt nicht.`; return; }
+          if (nr > (z[0] || 1) || (wh && !(mass.ein.value.trim() && !z[1]) && wh > (z[1] || 1))) { fehler.textContent = `Reihe ${nr}${wh ? `, Durchgang ${wh}` : ''} gibt es in dieser Aufgabe nicht.`; return; }
           neueDetails.push({ kurz: r.d?.text === txt ? r.d.kurz || '' : '', reihe: nr, wiederholung: wh, text: txt, maschenDanach: m, gleichzeitig: r.gleich.ein.checked });
         }
         const neu = { ...x, id: x.id || db.neueId(), titel: t || w.slice(0, 60), was: w || t, wie: wie.ein.value.trim(), original: original.ein.value.trim(), einheit: einheit.value, reihen: z[0], wiederholungen: z[1], bisMass: mass.ein.value.trim(), maschenDanach: z[2], maschenBerechnet: z[2] === x.maschenDanach && !!x.maschenBerechnet, seite: z[3], strickschrift: schrift.ein.checked, reihenDetails: neueDetails, ...pf.werte() };
@@ -955,14 +984,15 @@ seiten.stricken = async p => {
       h('button', { type: 'button', id: 'undo', class: 'knopf', disabled: !p.undo.length, onclick: () => tun(() => fs.rueckgaengig(p)) }, 'Rückgängig'),
       knopf('⋯', () => strickmenue(p), 'rund', { 'aria-label': 'Menü' })),
     h('div', { class: 'gesamt' }, balken(gesamt, 'Ganzes Projekt', 'maschen'), h('span', {}, gesamt.prozent + ' %')),
-    s && h('div', { class: 'abschnitt' }, h('strong', {}, abschnitte[ai].name), h('span', { class: 'klein' }, `Teil ${ai + 1} von ${abschnitte.length}`), balken(fs.abschnittStand(p, abschnitte[ai]), 'Abschnitt ' + abschnitte[ai].name, 'duenn')));
+    s && h('div', { class: 'abschnitt' }, h('span', {}, h('span', { class: 'klein' }, `Teil ${ai + 1} von ${abschnitte.length}: `), h('strong', {}, abschnitte[ai].name)), h('span', { class: 'klein' }, `Aufgabe ${abschnitte[ai].schritte.indexOf(s) + 1} von ${abschnitte[ai].schritte.length}`), balken(fs.abschnittStand(p, abschnitte[ai]), 'Teil ' + abschnitte[ai].name, 'duenn')));
 
+  const kreis = (fertig, dran) => h('span', { class: 'kreis mini' + (fertig ? ' voll' : dran ? ' dran' : ''), role: 'img', 'aria-label': fertig ? 'Erledigt' : dran ? 'Jetzt dran' : 'Offen' }, fertig ? '✓' : '');
   const zeileFuer = (x, erledigt) => {
     const notiz = p.notizen[x.id], st = fs.standVon(p, x.id);
     return h('details', { class: 'schrittzeile' + (erledigt ? ' erledigt' : '') },
-      h('summary', {}, erledigt && h('span', { class: 'haken', 'aria-label': 'Erledigt' }, '✓'), h('span', {}, x.titel, !erledigt && st.n > 0 && h('span', { class: 'marke-klein' }, 'angefangen')), x.pruefen && h('span', { class: 'marke-klein warn' }, 'Bitte prüfen')),
-      kurzinfo(x) && h('p', { class: 'fakten' }, kurzinfo(x)),
+      h('summary', {}, kreis(erledigt), h('span', {}, x.titel, !erledigt && st.n > 0 && h('span', { class: 'marke-klein' }, 'angefangen')), x.pruefen && h('span', { class: 'marke-klein warn' }, 'Bitte prüfen')),
       h('p', {}, mitKuerzeln(x.was, lexikon)),
+      kurzinfo(x) && h('p', { class: 'klein' }, kurzinfo(x)),
       erledigt && st.zeit && h('p', { class: 'klein' }, 'Abgehakt: ', h('time', { 'data-zeit': st.zeit }, wann(st.zeit))),
       notiz && h('p', { class: 'notiz' }, 'Notiz: ' + notiz),
       h('div', { class: 'knopfreihe' },
@@ -972,19 +1002,19 @@ seiten.stricken = async p => {
           const offenDavor = alle.slice(0, alle.indexOf(x)).filter(y => !fs.standVon(p, y.id).fertig).length;
           if (!offenDavor) return tun(() => fs.springeZu(p, x.id));
           const wahl = await fenster('Hier weitermachen', zu => [
-            h('p', {}, offenDavor === 1 ? 'Ein Schritt davor ist noch offen.' : `${offenDavor} Schritte davor sind noch offen.`),
+            h('p', {}, offenDavor === 1 ? 'Eine Aufgabe davor ist noch offen.' : `${offenDavor} Aufgaben davor sind noch offen.`),
             knopf('Davor ist alles fertig, abhaken', () => zu('fertig'), 'haupt breit'), knopf('Offen lassen und springen', () => zu('sprung'), 'breit')]);
           if (wahl === 'fertig') tun(() => fs.allesDavorErledigt(p, x.id));
           if (wahl === 'sprung') tun(() => fs.springeZu(p, x.id));
-        })));
+        }), knopf('Claude fragen', () => frageClaude(p, x))));
   };
 
   // Übersicht der großen Teile. Der aktuelle ist aufgeklappt.
-  const teile = h('section', { class: 'teile' }, h('h2', {}, 'Alle Teile'), abschnitte.map((a, i) => {
+  const teile = h('section', { class: 'teile' }, h('h2', {}, 'Dein Plan'), abschnitte.map((a, i) => {
     const offen = a.schritte.filter(x => !fs.standVon(p, x.id).fertig).length, fertig = !offen, dran = i === ai;
     return h('details', { class: 'teil' + (fertig ? ' fertig' : dran ? ' dran' : ''), open: ansicht.teile[a.id] ?? dran, ontoggle: ev => { ansicht.teile[a.id] = ev.target.open; } },
-      h('summary', {}, knaeuel(i, fertig), h('span', { class: 'teil-name' }, a.name), h('span', { class: 'klein' }, fertig ? '✓ fertig' : dran ? `${fs.abschnittStand(p, a).prozent} %` : `${offen} ${offen === 1 ? 'Schritt' : 'Schritte'}`)),
-      a.schritte.map(x => (x === s ? h('p', { class: 'hier' }, '▸ ' + x.titel) : zeileFuer(x, fs.standVon(p, x.id).fertig))));
+      h('summary', {}, knaeuel(i, fertig), h('span', { class: 'teil-name' }, h('small', {}, `Teil ${i + 1}`), a.name), h('span', { class: 'klein' }, fertig ? '✓ fertig' : offen < a.schritte.length ? `${a.schritte.length - offen} von ${a.schritte.length} Aufgaben` : `${offen} ${offen === 1 ? 'Aufgabe' : 'Aufgaben'}`)),
+      a.schritte.map(x => (x === s ? h('p', { class: 'hier' }, kreis(false, true), h('span', {}, x.titel), h('span', { class: 'marke-klein' }, 'Jetzt')) : zeileFuer(x, fs.standVon(p, x.id).fertig))));
   }));
 
   if (!s) {
@@ -1009,8 +1039,8 @@ seiten.stricken = async p => {
     n > 0 && !jetzt.length && s.reihenDetails.length > 0 && [h('p', {}, 'Weiterstricken, nichts Besonderes.'), !folgt && h('p', { class: 'wie' }, mitKuerzeln(s.was, lexikon))],
     folgt && h('p', { class: 'wie' }, h('strong', {}, `Als Nächstes in ${e} ${folgt.n + 1}: `), mitKuerzeln(folgt.details.map(d => d.kurz || fs.ersterSatz(d.text)).join(' '), lexikon)),
     z.offen && h('p', { class: 'fakten' }, `Stricken, bis ${s.bisMass}`), !z.offen && s.bisMass && h('p', { class: 'fakten' }, `Zur Kontrolle: bis ${s.bisMass}`),
-    s.maschenDanach !== null && !zahlDanach && (!z.zaehler || n === 0 || letzteReihe) && h('p', { class: 'fakten' }, `Nach diesem Schritt: ${maschen(s.maschenDanach)}${s.maschenBerechnet ? ' (berechnet)' : ''}`));
-  const karte = h('section', { class: 'aktuell', 'aria-label': 'Aktueller Schritt' },
+    s.maschenDanach !== null && !zahlDanach && (!z.zaehler || n === 0 || letzteReihe) && h('p', { class: 'fakten' }, `Nach dieser Aufgabe: ${maschen(s.maschenDanach)}${s.maschenBerechnet ? ' (berechnet)' : ''}`));
+  const karte = h('section', { class: 'aktuell', 'aria-label': 'Aktuelle Aufgabe' },
     h('h2', {}, s.titel),
     s.pruefen && pruefHinweis(s.pruefenGrund),
     jetztKasten,
@@ -1029,7 +1059,7 @@ seiten.stricken = async p => {
     : h('footer', { class: 'leiste' }, zuletztZeile(p), h('button', { type: 'button', id: 'haken', class: 'taste plus fertigtaste', onclick: () => tun(() => fs.abhaken(p, s.id), true) }, '✓ Erledigt'));
 
   return [kopfteil, h('main', {}, karte,
-    h('div', { class: 'knopfreihe werkzeuge' }, knopf('Original', () => zeigeOriginal(p, s.seite)), h('a', { class: 'knopf', href: '#/glossar/' + p.id }, 'Glossar')),
+    h('div', { class: 'knopfreihe werkzeuge' }, knopf('Original', () => zeigeOriginal(p, s.seite)), knopf('Claude fragen', () => frageClaude(p, s))),
     teile), leiste];
 };
 seiten.stricken.brauchtProjekt = true;
@@ -1096,7 +1126,7 @@ function stelleEingeben(p, s, tun) {
       const v = leseZahl(r, 1, fehler);
       if (v === undefined) return;
       if (!v) { fehler.textContent = 'Bitte eine Zahl eintragen.'; return; }
-      if (!z.offen && v > z.gesamt) { fehler.textContent = `Dieser Schritt geht nur bis ${z.gesamt}.`; return; }
+      if (!z.offen && v > z.gesamt) { fehler.textContent = `Diese Aufgabe geht nur bis ${z.gesamt}.`; return; }
       zu(); tun(() => fs.stelleSetzen(p, s.id, v - 1));
     }, 'haupt breit')];
   });
@@ -1104,9 +1134,9 @@ function stelleEingeben(p, s, tun) {
 
 function strickmenue(p) {
   return menue(p.name, [
-    fs.aktuellerSchritt(p) && ['Notiz zu diesem Schritt', () => {
+    fs.aktuellerSchritt(p) && ['Notiz zu dieser Aufgabe', () => {
       const id = fs.aktuellerSchritt(p).id;
-      fenster('Notiz zu diesem Schritt', zu => {
+      fenster('Notiz zu dieser Aufgabe', zu => {
         const f = feld('Notiz', p.notizen[id], { mehrzeilig: true, placeholder: 'z. B. hier fester gestrickt' });
         return [f, knopf('Speichern', async () => { p.notizen[id] = f.ein.value.trim(); if (await speichern(p)) { zu(); neuZeichnen(); } }, 'haupt breit')];
       });
@@ -1115,18 +1145,19 @@ function strickmenue(p) {
       p.plan.groesse && p.vorlage?.groessen.length > 1 && h('p', {}, 'Größe ' + p.plan.groesse, masse(p, p.groesse) && `: ${masse(p, p.groesse)}`),
       LISTEN.map(([k, titel]) => p.plan[k].length > 0 && [h('h3', {}, titel), h('ul', {}, p.plan[k].map(e => h('li', {}, e.text, e.pruefen && pruefHinweis(e.pruefenGrund))))]),
       !LISTEN.some(([k]) => p.plan[k].length) && h('p', {}, 'Dazu ist nichts eingetragen.')])],
+    ['Glossar', () => gehe('glossar/' + p.id)],
     ['Maschenprobe vergleichen', () => gehe('probe/' + p.id)],
-    fs.aktuellerSchritt(p) && ['Diesen Schritt ändern', () => {
+    fs.aktuellerSchritt(p) && ['Diese Aufgabe ändern', () => {
       const s = fs.aktuellerSchritt(p), a = p.plan.abschnitte.find(x => x.schritte.includes(s));
       schrittBearbeiten(s, async neu => { a.schritte[a.schritte.indexOf(s)] = neu; fs.abgleichen(p); if (await speichern(p)) neuZeichnen(); });
     }],
     p.plan.abschnitte.length > 8 && ['In höchstens 8 Teile ordnen', async () => {
       const neu = fs.zusammenlegen(p.plan.abschnitte);
-      const ja = await fenster('So sähen die Teile aus', zu => [h('ol', {}, neu.map(a => h('li', {}, a.name))), h('p', { class: 'klein' }, 'Schritte und Fortschritt bleiben gleich. Umbenennen kannst du die Teile unter „Alle Schritte ansehen“.'),
+      const ja = await fenster('So sähen die Teile aus', zu => [h('ol', {}, neu.map(a => h('li', {}, a.name))), h('p', { class: 'klein' }, 'Aufgaben und Fortschritt bleiben gleich. Umbenennen kannst du die Teile unter „Alle Aufgaben ansehen“.'),
         h('div', { class: 'knopfreihe' }, knopf('Abbrechen', () => zu(false)), knopf('So ordnen', () => zu(true), 'haupt'))]);
       if (ja) { p.plan.abschnitte = neu; if (await speichern(p)) neuZeichnen(); }
     }],
-    ['Alle Schritte ansehen', () => gehe('alles/' + p.id)],
+    ['Alle Aufgaben ansehen', () => gehe('alles/' + p.id)],
     p.vorlage?.groessen.length > 1 && ['Größe wechseln', () => gehe('groesse/' + p.id)],
     ['Name, Foto und Dateien', () => projektBearbeiten(p)],
     [bildschirmAn() ? 'Bildschirm darf ausgehen' : 'Bildschirm anlassen', () => {
@@ -1203,6 +1234,7 @@ seiten.einstellungen = async () => {
     } catch { melde('Einspielen hat nicht geklappt, es wurde nichts verändert. Reicht der Speicherplatz?'); }
   };
   return [kopf('Einstellungen', ''), h('main', {},
+    h('a', { class: 'knopf breit', href: '#/glossar' }, 'Glossar: Abkürzungen nachschlagen'),
     h('section', { class: 'block' }, h('h2', {}, 'Darstellung'), h('div', { class: 'umschalter', role: 'group', 'aria-label': 'Darstellung' },
       [['auto', 'Wie Gerät'], ['hell', 'Hell'], ['dunkel', 'Dunkel']].map(([k, t]) => knopf(t, () => { merker.setze('thema', k); window.themaAnwenden(); zeigeSeite(); }, '', { 'aria-pressed': String(thema === k) })))),
     h('section', { class: 'block' }, h('h2', {}, 'Bildschirm'), schalter('Beim Stricken anlassen', bildschirmAn(), an => merker.setze('bildschirm', an ? 'an' : 'aus')),

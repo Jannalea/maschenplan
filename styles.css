@@ -12,13 +12,13 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; background: var(--grund); color: var(--tinte); font: 1.0625rem/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-wrap: break-word; }
+body { margin: 0; background: var(--grund); color: var(--tinte); font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-wrap: break-word; }
 h1, h2, h3 { font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; line-height: 1.25; margin: 0; }
-h1 { font-size: 1.25rem; } h2 { font-size: 1.25rem; } h3 { font-size: 1.0625rem; }
+h1 { font-size: 1.1875rem; } h2 { font-size: 1.125rem; } h3 { font-size: 1rem; }
 p { margin: 0; } ul { margin: 0; padding-left: 1.3em; }
 [hidden] { display: none !important; }
 main { max-width: 42rem; margin: 0 auto; padding: 1rem max(1rem, env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); }
-.klein { font-size: .9375rem; color: var(--leise); } .leiser { color: var(--leise); } .gross { font-size: 1.25rem; font-weight: 600; }
+.klein { font-size: .875rem; color: var(--leise); } .leiser { color: var(--leise); } .gross { font-size: 1.25rem; font-weight: 600; }
 .leer { padding: 2rem 1rem; text-align: center; color: var(--leise); }
 
 /* Bedienelemente */
@@ -49,7 +49,7 @@ textarea { resize: vertical; }
 .marke-klein { display: inline-block; margin-left: .5rem; padding: .05rem .5rem; border-radius: 8px; background: var(--beere-hell); color: var(--tinte); font: 600 .875rem/1.5 system-ui, sans-serif; } .marke-klein.warn { background: var(--warn-grund); color: var(--warn); }
 .pruefen { background: var(--warn-grund); color: var(--warn); border-radius: 12px; padding: .6rem .8rem; }
 summary { min-height: 48px; display: flex; align-items: center; gap: .5rem; cursor: pointer; font-weight: 600; list-style: none; touch-action: manipulation; } summary::-webkit-details-marker { display: none; }
-summary::after { content: "⌄"; margin-left: auto; font-size: 1.3rem; line-height: 1; color: var(--leise); transform: translateY(-.15em); } details[open] > summary::after { transform: rotate(180deg) translateY(-.3em); }
+summary::after { content: ""; flex: none; width: .5rem; height: .5rem; margin: 0 .2rem 0 auto; border: solid var(--leise); border-width: 0 2px 2px 0; transform: translateY(-.15rem) rotate(45deg); } details[open] > summary::after { transform: translateY(.1rem) rotate(225deg); }
 blockquote { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--linie); white-space: pre-wrap; color: var(--leise); }
 
 /* Kopf */
@@ -85,7 +85,7 @@ blockquote { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--linie
 /* Angaben ohne Rückfrage: Knopf neben die Überschrift, damit die Liste kurz bleibt */
 .pruefpunkt:not(:has(.pruefen)) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .pruefpunkt:not(:has(.pruefen)) > h3 { order: 1; } .pruefpunkt:not(:has(.pruefen)) > .knopfreihe { order: 2; } .pruefpunkt:not(:has(.pruefen)) > :is(p, ul) { order: 3; grid-column: 1 / -1; }
 .fotowahl { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; } .fotowahl button { border: 2px solid var(--linie); border-radius: 14px; padding: 0; overflow: hidden; background: none; cursor: pointer; } .fotowahl img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
-.zuletzt { font-size: .9375rem; color: var(--leise); } .zuletzt strong { color: var(--tinte); } .leiste .zuletzt { text-align: center; text-wrap: balance; }
+.zuletzt { font-size: .875rem; color: var(--leise); } .zuletzt strong { color: var(--tinte); } .leiste .zuletzt { text-align: center; text-wrap: balance; }
 
 /* Maschenprobe */
 .probezeile { order: 4; grid-column: 1 / -1; display: grid; gap: .6rem; } .probeergebnis { display: grid; gap: .7rem; grid-template-columns: minmax(0, 1fr); } .probeergebnis:empty { display: none; } .probeergebnis li + li { margin-top: .5rem; } .probeergebnis a { color: var(--beere); display: inline-block; padding: .5rem 0; }
@@ -97,13 +97,13 @@ blockquote { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--linie
 .abschnitt { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem .8rem; } .abschnitt .balken { width: 100%; }
 .seite-stricken main { padding-bottom: calc(14rem + env(safe-area-inset-bottom)); }
 .aktuell { background: var(--flaeche); border: 2px solid var(--beere); border-radius: 22px; padding: 1.1rem; display: grid; gap: .9rem; grid-template-columns: minmax(0, 1fr); }
-.aktuell > h2 { font-size: 1.25rem; } .aktuell .was, .aktuell .wie { font-size: 1.0625rem; line-height: 1.55; } .aktuell details > .was { margin-bottom: .5rem; }
+.aktuell > h2 { font-size: 1.125rem; } .aktuell .was, .aktuell .wie { font-size: 1rem; line-height: 1.5; } .aktuell details > .was { margin-bottom: .5rem; }
 .aktuell details { border-top: 1px solid var(--linie); padding-top: .4rem; margin-bottom: -.5rem; } .aktuell details[open] { margin-bottom: 0; }
 .jetzt { background: var(--beere-hell); border-radius: 16px; padding: .9rem 1rem; display: grid; gap: .5rem; } .jetzt .wie { color: var(--tinte); opacity: .85; }
-.jetzt p:not(.fakten, .wie) { font-size: 1.125rem; line-height: 1.5; } .aktuell .ausfuehrlich { border: 0; padding: 0; } .ausfuehrlich summary { min-height: 40px; font-size: .9375rem; color: var(--leise); } .jetzt .fakten { color: inherit; }
+.jetzt p:not(.fakten, .wie) { font-size: 1.0625rem; line-height: 1.5; } .aktuell .ausfuehrlich { border: 0; padding: 0; } .ausfuehrlich summary { min-height: 40px; font-size: .9375rem; color: var(--leise); } .jetzt .fakten { color: inherit; font-size: .875rem; font-weight: 400; opacity: .85; }
 .abk { padding: .3em .1em; color: var(--beere); text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: .22em; cursor: pointer; touch-action: manipulation; }
 .erledigte { border-radius: 16px; background: var(--tief); padding: 0 1rem; } .erledigte > summary { color: var(--moos); } .erledigte[open] { padding-bottom: .5rem; }
-.schrittzeile { border-top: 1px solid var(--linie); } .schrittzeile > :not(summary) { margin: 0 0 .7rem; } .schrittzeile .haken { color: var(--moos); } .notiz { font-style: italic; }
+.schrittzeile { border-top: 1px solid var(--linie); } .schrittzeile > :not(summary) { margin: 0 0 .7rem; } .notiz { font-style: italic; }
 .danach { display: grid; gap: .4rem; grid-template-columns: minmax(0, 1fr); } .danach h3 { color: var(--leise); margin-top: .7rem; }
 .werkzeuge > * { flex: 1; } .geschafft { text-align: center; }
 .leiste { position: fixed; inset: auto 0 0; z-index: 5; background: var(--grund); border-top: 1px solid var(--linie); padding: .5rem max(.75rem, env(safe-area-inset-right)) calc(.75rem + env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left)); display: grid; gap: .5rem; justify-items: center; } .leiste > * { width: 100%; max-width: 40rem; }
@@ -118,12 +118,16 @@ blockquote { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--linie
 /* Hakenliste */
 .hakenliste { display: grid; gap: .3rem; } .hakenliste ul { list-style: none; padding: 0; }
 .hakenzeile { width: 100%; min-height: 50px; display: grid; grid-template-columns: 32px auto minmax(0, 1fr); gap: .8rem; align-items: center; padding: .35rem .6rem; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; line-height: 1.3; text-align: left; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.kreis { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--leise); display: grid; place-items: center; font-weight: 700; } .nummer { min-width: 1.6em; font-size: 1.3rem; font-weight: 600; font-variant-numeric: tabular-nums; } .stichworte { font-size: 1rem; color: var(--leise); }
+.kreis { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--leise); display: grid; place-items: center; font-weight: 700; } .nummer { min-width: 1.6em; font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; } .stichworte { font-size: .9375rem; color: var(--leise); }
 .hakenzeile.fertig .kreis { background: var(--moos); border-color: var(--moos); color: var(--flaeche); } .hakenzeile.fertig .nummer { color: var(--leise); }
-.hakenzeile.dran { background: var(--beere-hell); min-height: 62px; } .dran .kreis { border-color: var(--beere); border-width: 3px; } .dran .nummer { font-size: 1.9rem; font-weight: 800; } .dran .stichworte { color: var(--tinte); font-weight: 700; }
+.hakenzeile.dran { background: var(--beere-hell); min-height: 62px; } .dran .kreis { border-color: var(--beere); border-width: 3px; } .dran .nummer { font-size: 1.6rem; font-weight: 800; } .dran .stichworte { color: var(--tinte); font-weight: 700; }
 
 /* Teile und Belohnung */
-.teile { display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr); } .teil { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 16px; padding: .2rem 1rem; } .teil.dran { border-color: var(--beere); } .teil-name { flex: 1; min-width: 0; } .teil summary > .klein { font-weight: 400; } .teil.fertig summary > .klein { color: var(--moos); font-weight: 600; } .teil summary::after { margin-left: 0; } .hier { padding: .7rem 0; border-top: 1px solid var(--linie); font-weight: 700; color: var(--beere); }
+.teile { display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr); } .teil { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 16px; padding: .2rem 1rem; } .teil.dran { border-color: var(--beere); } .teil-name { flex: 1; min-width: 0; } .teil summary > .klein { font-weight: 400; } .teil.fertig summary > .klein { color: var(--moos); font-weight: 600; } .teil summary::after { margin-left: 0; } .teil-name { display: grid; line-height: 1.25; } .teil-name small { font-size: .8125rem; font-weight: 400; color: var(--leise); } .teil > summary { min-height: 56px; }
+/* Aufgaben stehen eingerückt unter ihrem Teil */
+.teil > :not(summary) { margin-left: .75rem; } .teil .schrittzeile summary { font-weight: 400; min-height: 46px; } .teil .schrittzeile > :not(summary) { margin-left: 2rem; } .teil .schrittzeile summary::after { margin-left: auto; } .teil .schrittzeile.erledigt summary { color: var(--leise); }
+.hier { display: flex; align-items: center; gap: .5rem; min-height: 46px; border-top: 1px solid var(--linie); font-weight: 700; } .hier .marke-klein { margin-left: auto; }
+.kreis.mini { flex: none; width: 22px; height: 22px; font-size: .8rem; } .kreis.mini.voll { background: var(--moos); border-color: var(--moos); color: var(--flaeche); } .kreis.mini.dran { border-color: var(--beere); border-width: 6px; }
 .knaeuel { width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px dashed var(--linie); } .knaeuel.voll { border: 0; background: repeating-linear-gradient(35deg, transparent 0 3px, rgba(255, 255, 255, .38) 3px 4.5px), repeating-linear-gradient(-50deg, transparent 0 5px, rgba(0, 0, 0, .16) 5px 6.5px), var(--wolle); }
 .knaeuelreihe { display: flex; flex-wrap: wrap; gap: .45rem; } .geschafft .knaeuelreihe, .feier .knaeuelreihe { justify-content: center; } .feier { display: grid; gap: .9rem; text-align: center; } .feier .knaeuelreihe { gap: .35rem; } .feier .knaeuel { width: 35px; height: 35px; }
 .konfetti { position: fixed; inset: 0; z-index: 30; width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; pointer-events: none; } .konfetti i { position: absolute; top: -20px; width: 9px; height: 15px; border-radius: 3px; animation: fallen linear both; } @keyframes fallen { to { transform: translate(var(--weg), 105vh) rotate(var(--dreh)); } }

@@ -70,7 +70,7 @@ Du brauchst dafür ein Konto bei <https://claude.ai>, aber keinen API-Schlüssel
 4. Kopiere den ganzen Code-Block aus der Antwort.
 5. Gehe zurück zu Maschenplan, tippe auf **Kopierte Antwort einfügen** und dann auf **Prüfen und übernehmen**.
 6. Wähle deine Größe. Nennt die Anleitung Maße, stehen sie dabei.
-7. Prüfe kurz Garn, Nadeln, Maschenprobe und die unklaren Stellen, höchstens 10 Punkte. Claude kann sich irren. Wer möchte, sieht unter **Alle Schritte ansehen** die ganze Zerlegung.
+7. Prüfe kurz Garn, Nadeln, Maschenprobe und die unklaren Stellen, höchstens 10 Punkte. Claude kann sich irren. Wer möchte, sieht unter **Alle Aufgaben ansehen** die ganze Zerlegung.
 8. Tippe auf **Losstricken**.
 
 Meldet die App Fehler, tippe auf **Fehlerliste für Claude kopieren** und füge die Liste im selben Chat ein. Wurde die Antwort abgeschnitten, schreibe im Chat „weiter“ und füge den zweiten Teil direkt hinter dem ersten ein.
@@ -87,12 +87,14 @@ Stricke eine Maschenprobe und tippe unter **Kurz prüfen** auf **Mit meiner Prob
 - Das Projekt ist in 2 bis 8 große Teile gegliedert. Für jedes fertige Teil gibt es ein Wollknäuel.
 - Über den Tasten steht, was du zuletzt abgehakt hast und wann.
 - Im roten Kasten **Jetzt** steht immer, was in dieser Reihe zu tun ist. Beim ersten Mal ausführlich, danach kurz.
-- Notizen schreibst du im Menü unter **Notiz zu diesem Schritt**.
+- Notizen schreibst du im Menü unter **Notiz zu dieser Aufgabe**. Dort steht auch das **Glossar**.
+- Jedes Projekt besteht aus **Teilen** (z. B. Bündchen), jedes Teil aus **Aufgaben**. Unter **Dein Plan** siehst du alles auf einen Blick.
+- Verstehst du etwas nicht, tippe auf **Claude fragen**. Die App kopiert deine Frage mit den Angaben zur Aufgabe, du fügst sie bei Claude ein.
 - **Rückgängig** nimmt die letzten 100 Eingaben zurück, auch nach einem Neustart.
 - Tippst du auf die große Zahl unten, kannst du deine Stelle direkt eingeben.
 - Gepunktet unterstrichene Wörter erklären sich beim Antippen.
-- Steht in der Anleitung nur ein Maß („bis 40 cm“), zählst du mit und tippst am Ende auf **Maß erreicht**. So ein Schritt zählt im Balken wie eine Reihe.
-- Korrekturen an den Schritten gelten für die gerade gewählte Größe.
+- Steht in der Anleitung nur ein Maß („bis 40 cm“), zählst du mit und tippst am Ende auf **Maß erreicht**. So eine Aufgabe zählt im Balken wie eine Reihe.
+- Korrekturen an den Aufgaben gelten für die gerade gewählte Größe.
 
 ## Backup
 
@@ -114,7 +116,7 @@ Mit **Backup einspielen** holst du alles zurück, auch auf einem anderen Gerät.
 
 ## App später ändern
 
-Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v9`, zum Beispiel auf `maschenplan-v10`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
+Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v10`, zum Beispiel auf `maschenplan-v11`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
 
 ## Dateien
 
