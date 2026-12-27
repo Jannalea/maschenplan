@@ -75,7 +75,7 @@ blockquote { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--linie
 .prompt { white-space: pre-wrap; font-size: .875rem; max-height: 50vh; overflow: auto; background: var(--tief); padding: .8rem; border-radius: 12px; margin: 0; user-select: text; }
 #json { font-family: ui-monospace, monospace; font-size: 1rem; }
 .dateiliste { list-style: none; padding: 0; } .dateiliste:empty { display: none; }
-.groessen { display: grid; gap: .8rem; } .groesse { min-height: 72px; font-size: 1.35rem; } .groesse[aria-pressed=true] { border: 3px solid var(--beere); }
+.groessen { display: grid; gap: .8rem; } .groesse { min-height: 72px; font-size: 1.35rem; } .groesse { flex-direction: column; gap: .2rem; } .masse { font-size: 1rem; font-weight: 400; color: var(--leise); } .groesse[aria-pressed=true] { border: 3px solid var(--beere); }
 .eintrag { border-top: 1px solid var(--linie); padding-top: .8rem; display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr); } .pruefzeile { display: grid; gap: .5rem; justify-items: start; } .pruefzeile .pruefen { width: 100%; }
 .reihenliste { list-style: none; padding: 0; display: grid; gap: .5rem; } .reihenliste li { padding: .4rem .7rem; border-left: 3px solid var(--linie); } .reihenliste .dran { border-color: var(--beere); background: var(--beere-hell); border-radius: 0 10px 10px 0; } .reihenliste .vorbei { color: var(--leise); text-decoration: line-through; }
 .fakten { font-weight: 600; color: var(--moos); }

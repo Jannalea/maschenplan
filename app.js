@@ -517,20 +517,33 @@ function groesseSetzen(p, i) {
   p.fortschritt = fs.leererFortschritt(p.plan);
   p.undo = [];
 }
+const masse = (p, i) => String(p.vorlage?.groessenMasse?.[i] || '');
+async function masseBearbeiten(p) {
+  await fenster('Maße der Größen', zu => {
+    const felder = p.vorlage.groessen.map((g, i) => feld(`Größe ${g}`, masse(p, i), { placeholder: 'z. B. Höhe 55 cm (geblockt)' }));
+    return [felder, knopf('Speichern', async () => {
+      p.vorlage.groessenMasse = felder.map(f => f.ein.value.trim());
+      if (await speichern(p)) zu();
+    }, 'haupt breit')];
+  });
+  neuZeichnen();
+}
 seiten.groesse = async p => {
   if (!p.vorlage) { gehe(zielFuer(p)); return null; }
   return [
     kopf('Welche Größe strickst du?', p.gestartet ? 'stricken/' + p.id : p.plan ? 'pruefen/' + p.id : ''),
     h('main', {},
       h('p', {}, 'Ab jetzt siehst du nur noch die Zahlen für diese Größe.'),
-      h('div', { class: 'groessen' }, p.vorlage.groessen.map((g, i) => knopf(g, async () => {
+      h('div', { class: 'groessen' }, p.vorlage.groessen.map((g, i) => knopf([h('span', {}, g), masse(p, i) && h('span', { class: 'masse' }, masse(p, i))], async () => {
         if (i === p.groesse) { gehe(zielFuer(p)); return; }
         const angefangen = Object.keys(p.fortschritt.stand).length > 0;
         if (angefangen && !await frage('Größe wechseln?', `Du beginnst mit Größe ${g} wieder von vorne. Dein bisheriger Fortschritt wird zurückgesetzt. Notizen bleiben.`, 'Wechseln', true)) return;
         groesseSetzen(p, i);
         p.gestartet = false;
         if (await speichern(p)) location.replace('#/pruefen/' + p.id);
-      }, 'groesse', { 'aria-pressed': p.groesse === null ? null : String(i === p.groesse) })))),
+      }, 'groesse', { 'aria-pressed': p.groesse === null ? null : String(i === p.groesse) }))),
+      !p.vorlage.groessen.some((g, i) => masse(p, i)) && h('p', { class: 'klein' }, 'Zu den Größen sind keine Maße gespeichert. Du kannst sie aus dem Original nachtragen.'),
+      h('div', { class: 'knopfreihe werkzeuge' }, knopf('Original ansehen', () => zeigeOriginal(p)), knopf('Maße eintragen', () => masseBearbeiten(p)))),
   ];
 };
 seiten.groesse.brauchtProjekt = true;
@@ -573,7 +586,7 @@ seiten.pruefen = async p => {
   const aendern = async () => { fs.abgleichen(p); if (await speichern(p)) await neuZeichnen(); };
   const punkt = (titel, inhalt, ...knoepfe) => h('li', { class: 'pruefpunkt' }, h('h3', {}, titel), inhalt, h('div', { class: 'knopfreihe' }, knoepfe));
   const punkte = [];
-  if (p.vorlage?.groessen.length > 1) punkte.push(punkt('Größe', h('p', {}, plan.groesse), h('a', { class: 'knopf', href: '#/groesse/' + p.id }, 'Ändern')));
+  if (p.vorlage?.groessen.length > 1) punkte.push(punkt('Größe', h('p', {}, plan.groesse, masse(p, p.groesse) && `: ${masse(p, p.groesse)}`), h('a', { class: 'knopf', href: '#/groesse/' + p.id }, 'Ändern')));
   for (const [k, titel] of [['material', 'Garn und Material'], ['nadeln', 'Nadeln'], ['maschenprobe', 'Maschenprobe']]) {
     punkte.push(punkt(titel, plan[k].length ? h('ul', {}, plan[k].map(e => h('li', {}, e.text))) : h('p', { class: 'klein' }, 'Dazu steht nichts in der Anleitung.'),
       knopf('Ändern', () => gruppeBearbeiten(plan, k, titel, aendern), '', { 'aria-label': `${titel} ändern` })));
@@ -876,7 +889,7 @@ function stelleEingeben(p, s, tun) {
 function strickmenue(p) {
   return menue(p.name, [
     ['Material und Maschenprobe', () => fenster('Material und Maschenprobe', () => [
-      p.plan.groesse && p.vorlage?.groessen.length > 1 && h('p', {}, 'Größe ' + p.plan.groesse),
+      p.plan.groesse && p.vorlage?.groessen.length > 1 && h('p', {}, 'Größe ' + p.plan.groesse, masse(p, p.groesse) && `: ${masse(p, p.groesse)}`),
       LISTEN.map(([k, titel]) => p.plan[k].length > 0 && [h('h3', {}, titel), h('ul', {}, p.plan[k].map(e => h('li', {}, e.text, e.pruefen && pruefHinweis(e.pruefenGrund))))]),
       !LISTEN.some(([k]) => p.plan[k].length) && h('p', {}, 'Dazu ist nichts eingetragen.')])],
     fs.aktuellerSchritt(p) && ['Diesen Schritt ändern', () => {

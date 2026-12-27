@@ -1,6 +1,6 @@
 // Maschenplan – hält die App auf dem Gerät vor, damit sie ohne Internet läuft.
 // Wer Dateien ändert, erhöht hier die Nummer. Dann holen sich Handys die neue Fassung.
-const FASSUNG = 'maschenplan-v2';
+const FASSUNG = 'maschenplan-v3';
 const DATEIEN = [
   './', 'index.html', 'styles.css', 'thema.js', 'app.js', 'daten.js', 'format.js', 'fortschritt.js',
   'glossar.js', 'beispiel.js', 'original.js', 'pdf.min.js', 'pdf.worker.min.js', 'manifest.webmanifest',

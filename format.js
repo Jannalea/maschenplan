@@ -88,6 +88,15 @@ export function pruefeDaten(d) {
   if (!groessen.length) groessen = ['Einheitsgröße'];
   const n = groessen.length;
 
+  // Maße des fertigen Stücks, ein Text pro Größe
+  let groessenMasse = groessen.map(() => '');
+  if (d.groessenMasse !== undefined && d.groessenMasse !== null) {
+    const m = d.groessenMasse;
+    if (!Array.isArray(m) || m.some(x => x !== null && typeof x !== 'string' && typeof x !== 'number')) melde('Größen', '„groessenMasse“ muss eine Liste mit einem Text pro Größe sein.');
+    else if (m.length && m.length !== n) melde('Größen', `„groessenMasse“ hat ${m.length} Werte, es gibt aber ${n} ${n === 1 ? 'Größe' : 'Größen'}.`);
+    else if (m.length) groessenMasse = m.map(x => String(x ?? '').trim());
+  }
+
   const text = (v, wo, feld) => {
     if (v === undefined || v === null) return '';
     if (typeof v === 'number') return String(v);
@@ -141,6 +150,7 @@ export function pruefeDaten(d) {
   const vorlage = {
     name: text(d.name, 'Name', 'name'),
     groessen,
+    groessenMasse,
     material: liste(d.material, 'Material'),
     nadeln: liste(d.nadeln, 'Nadeln'),
     maschenprobe: liste(d.maschenprobe, 'Maschenprobe'),
@@ -305,6 +315,7 @@ AUFBAU
   "version": 1,
   "name": "Name des Modells",
   "groessen": ["S", "M"],
+  "groessenMasse": ["Höhe 55 cm, Brustumfang 92 cm (geblockt)", "Höhe 57 cm, Brustumfang 100 cm (geblockt)"],
   "material": [{"text": "Wolle, {100|150} g", "pruefen": false, "pruefenGrund": ""}],
   "nadeln": [{"text": "Rundnadel 4 mm"}],
   "maschenprobe": [{"text": "22 Maschen und 30 Runden = 10 x 10 cm"}],
@@ -341,6 +352,7 @@ AUFBAU
 
 GRÖSSEN
 - "groessen" enthält alle Größen in der Reihenfolge der Anleitung. Gibt es nur eine, dann eine Liste mit einem Eintrag.
+- "groessenMasse" enthält für jede Größe die Maße des fertigen Stücks, in derselben Reihenfolge, kurz und auf Deutsch. Übernimm alle Maße, die die Anleitung nennt (Höhe, Breite, Umfang, Ärmellänge), und schreibe dazu, ob sie geblockt, ungeblockt oder Körpermaße sind, falls das dort steht. Steht zu einer Größe nichts da, schreibe "". Rechne nichts selbst aus.
 - Gilt eine Zahl je nach Größe anders, schreibe in Zahlenfeldern eine Liste mit genau einem Wert pro Größe: [96, 112]. In Texten schreibe {96|112}. Die Reihenfolge ist immer die von "groessen". Ist der Wert für alle Größen gleich, schreibe ihn nur einmal.
 - Gilt ein Schritt nur für bestimmte Größen, nenne sie in "nurGroessen", zum Beispiel ["M"]. Sonst null.
 - Nur "original" bleibt wörtlich, mit allen Größenangaben der Anleitung.

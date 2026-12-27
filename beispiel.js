@@ -6,6 +6,7 @@ const ORIGINAL = `MÜTZE „NORDWIND“
 (selbst ausgedachte Beispielanleitung der App Maschenplan)
 
 Größen: S/M (Kopfumfang 50–53 cm) und L (54–58 cm)
+Höhe der fertigen Mütze, geblockt: ca. 22 (25) cm
 Die Angaben für Größe L stehen in Klammern. Steht nur eine Zahl da, gilt sie für beide Größen.
 
 MATERIAL
@@ -41,6 +42,7 @@ const abnahme = (vorher, danach) => `Abnehmen: ${vorher} Maschen rechts, dann 2 
 export const BEISPIEL = {
   format: 'maschenplan', version: 1, name: 'Mütze „Nordwind“ (Beispiel)',
   groessen: ['S/M', 'L'],
+  groessenMasse: ['Kopfumfang 50–53 cm, Höhe ca. 22 cm (geblockt)', 'Kopfumfang 54–58 cm, Höhe ca. 25 cm (geblockt)'],
   material: [
     { text: '{100|150} g Schurwolle, LL ca. 200 m auf 100 g' },
     { text: '1 MM (Maschenmarkierer)' },

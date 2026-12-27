@@ -69,7 +69,7 @@ Du brauchst dafür ein Konto bei <https://claude.ai>, aber keinen API-Schlüssel
 3. Öffne einen neuen Claude-Chat, hänge die Anleitung an, füge den Prompt ein und sende ihn ab.
 4. Kopiere den ganzen Code-Block aus der Antwort.
 5. Füge ihn in der App ein und tippe auf **Prüfen und übernehmen**.
-6. Wähle deine Größe.
+6. Wähle deine Größe. Nennt die Anleitung Maße, stehen sie dabei.
 7. Prüfe kurz Garn, Nadeln, Maschenprobe und die unklaren Stellen, höchstens 10 Punkte. Claude kann sich irren. Wer möchte, sieht unter **Alle Schritte ansehen** die ganze Zerlegung.
 8. Tippe auf **Losstricken**.
 
@@ -107,7 +107,7 @@ Mit **Backup einspielen** holst du alles zurück, auch auf einem anderen Gerät.
 
 ## App später ändern
 
-Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v2`, zum Beispiel auf `maschenplan-v3`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
+Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v3`, zum Beispiel auf `maschenplan-v4`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
 
 ## Dateien
 
