@@ -84,7 +84,7 @@ Stricke eine Maschenprobe und tippe unter **Kurz prüfen** auf **Mit meiner Prob
 ## Beim Stricken
 
 - Tippe auf **✓**, wenn eine Reihe **fertig** ist. Du kannst auch direkt in der Liste abhaken. Vergessen? Tippe auf die letzte fertige Reihe, dann werden alle davor mit abgehakt. Ein Tipp auf eine erledigte Reihe öffnet sie wieder.
-- Das Projekt ist in 2 bis 8 große Teile gegliedert. Für jedes fertige Teil gibt es ein Wollknäuel.
+- Das Projekt ist in 2 bis 8 große Teile gegliedert. Die Zeichnung deines Strickstücks färbt sich Teil für Teil ein, und jedes fertige Teil bringt dir einen Maschenmarkierer für deine Sammlung. Form und Wollfarbe änderst du mit einem Tipp auf die Zeichnung.
 - Über den Tasten steht, was du zuletzt abgehakt hast und wann.
 - Im roten Kasten **Jetzt** steht immer, was in dieser Reihe zu tun ist. Beim ersten Mal ausführlich, danach kurz.
 - Notizen schreibst du im Menü unter **Notiz zu dieser Aufgabe**. Dort steht auch das **Glossar**.
@@ -116,7 +116,7 @@ Mit **Backup einspielen** holst du alles zurück, auch auf einem anderen Gerät.
 
 ## App später ändern
 
-Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v10`, zum Beispiel auf `maschenplan-v11`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
+Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v11`, zum Beispiel auf `maschenplan-v12`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
 
 ## Dateien
 
@@ -130,6 +130,7 @@ Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erh
 | `daten.js` | Speicherung und Backup |
 | `original.js` | Anzeige von PDF und Fotos |
 | `probe.js` | Maschenproben vergleichen |
+| `zeichnung.js` | Zeichnung und Maschenmarkierer |
 | `beispiel.js` | Beispielmütze |
 | `sw.js`, `manifest.webmanifest`, `icon-….png` | Offline-Nutzung und Installation |
 | `pdf.min.js`, `pdf.worker.min.js`, `pdfjs-lizenz.txt` | PDF.js 4.10.38 von Mozilla, Apache-Lizenz 2.0 |

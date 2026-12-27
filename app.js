@@ -3,6 +3,7 @@ import * as db from './daten.js';
 import { pruefeAnleitung, planFuerGroesse, bauePrompt, istImpressum } from './format.js';
 import * as fs from './fortschritt.js';
 import { ALLGEMEIN, baueLexikon, findeKuerzel } from './glossar.js';
+import { ANHAENGER, FORMEN, WOLLE, anhaengerNr, leererRing, markierer, zeichnung } from './zeichnung.js';
 import { zeigeOriginal, oeffnePdf, fotosAusPdf, textAusPdf } from './original.js';
 import { liesProbe, liesNadel, vergleiche } from './probe.js';
 import { beispielAnlegen } from './beispiel.js';
@@ -270,7 +271,7 @@ async function zeigeSeite() {
   const [name = '', id] = location.hash.replace(/^#\/?/, '').split('/');
   document.querySelectorAll('dialog').forEach(d => d.close());
   if (location.hash !== letzterOrt) document.querySelector('.meldung.nur-hier')?.remove();
-  document.querySelector('.konfetti')?.remove();
+  document.querySelector('.regen')?.remove();
   letzterOrt = location.hash;
   sichtbaresProjekt = null;
   if (name !== 'stricken') wach.aus();
@@ -307,6 +308,7 @@ seiten.start = async () => {
   const alle = (await db.alleProjekte()).sort((a, b) => b.geaendert - a.geaendert);
   const archiv = alle.filter(p => p.archiviert), aktiv = alle.filter(p => !p.archiviert);
   if (!archiv.length) zeigeArchiv = false;
+  const sammlung = alle.filter(p => p.plan && p.gestartet).flatMap(verdient);
   const karten = await Promise.all((zeigeArchiv ? archiv : aktiv).map(projektkarte));
   return [
     h('header', { class: 'kopf' }, h('h1', { class: 'marke' }, 'Maschenplan'),
@@ -316,7 +318,8 @@ seiten.start = async () => {
         knopf(`Aktiv (${aktiv.length})`, () => { zeigeArchiv = false; zeigeSeite(); }, '', { 'aria-pressed': String(!zeigeArchiv) }),
         knopf(`Archiv (${archiv.length})`, () => { zeigeArchiv = true; zeigeSeite(); }, '', { 'aria-pressed': String(zeigeArchiv) })),
       karten.length ? h('ul', { class: 'karten' }, karten) : h('p', { class: 'leer' }, 'Noch kein Projekt. Lege dein erstes an, zum Beispiel mit einem PDF oder einem Foto der Anleitung.'),
-      !zeigeArchiv && h('a', { class: 'knopf haupt breit', href: '#/neu' }, 'Neues Projekt')),
+      !zeigeArchiv && h('a', { class: 'knopf haupt breit', href: '#/neu' }, 'Neues Projekt'),
+      sammlung.length > 0 && h('section', { class: 'block' }, h('h2', {}, `Deine Maschenmarkierer (${sammlung.length})`), h('div', { class: 'nadelreihe' }, sammlung.map(x => markierer(x))), h('p', { class: 'klein' }, 'Für jedes fertige Teil kommt einer dazu. Fertige Projekte lieber ins Archiv legen als löschen, dann bleiben sie hier.'))),
   ];
 };
 
@@ -341,7 +344,7 @@ async function projektkarte(p) {
         h('p', {}, zeile),
         p.gestartet && zuletztZeile(p)),
       knopf('⋯', () => projektmenue(p), 'rund', { 'aria-label': `Menü für ${p.name}` })),
-    p.gestartet && p.plan.abschnitte.length > 1 && knaeuelreihe(p),
+    p.gestartet && zeichne(p),
     p.gestartet && h('div', { class: 'karte-balken' }, balken(stand, 'Fortschritt'), h('span', {}, stand.prozent + ' %')),
     h('a', { class: 'knopf haupt breit', href: '#/' + zielFuer(p) }, knopfText));
 }
@@ -1010,16 +1013,16 @@ seiten.stricken = async p => {
   };
 
   // Übersicht der großen Teile. Der aktuelle ist aufgeklappt.
-  const teile = h('section', { class: 'teile' }, h('h2', {}, 'Dein Plan'), abschnitte.map((a, i) => {
+  const teile = h('section', { class: 'teile' }, h('h2', {}, 'Dein Plan'), s && h('button', { type: 'button', class: 'zeichenflaeche', 'aria-label': 'Zeichnung und Farbe ändern', onclick: () => zeichnungWaehlen(p) }, zeichne(p)), abschnitte.map((a, i) => {
     const offen = a.schritte.filter(x => !fs.standVon(p, x.id).fertig).length, fertig = !offen, dran = i === ai;
     return h('details', { class: 'teil' + (fertig ? ' fertig' : dran ? ' dran' : ''), open: ansicht.teile[a.id] ?? dran, ontoggle: ev => { ansicht.teile[a.id] = ev.target.open; } },
-      h('summary', {}, knaeuel(i, fertig), h('span', { class: 'teil-name' }, h('small', {}, `Teil ${i + 1}`), a.name), h('span', { class: 'klein' }, fertig ? '✓ fertig' : offen < a.schritte.length ? `${a.schritte.length - offen} von ${a.schritte.length} Aufgaben` : `${offen} ${offen === 1 ? 'Aufgabe' : 'Aufgaben'}`)),
+      h('summary', {}, fertig ? markierer(anhaengerNr(p, i)) : leererRing(), h('span', { class: 'teil-name' }, h('small', {}, `Teil ${i + 1}`), a.name), h('span', { class: 'klein' }, fertig ? '✓ fertig' : offen < a.schritte.length ? `${a.schritte.length - offen} von ${a.schritte.length} Aufgaben` : `${offen} ${offen === 1 ? 'Aufgabe' : 'Aufgaben'}`)),
       a.schritte.map(x => (x === s ? h('p', { class: 'hier' }, kreis(false, true), h('span', {}, x.titel), h('span', { class: 'marke-klein' }, 'Jetzt')) : zeileFuer(x, fs.standVon(p, x.id).fertig))));
   }));
 
   if (!s) {
     return [kopfteil, h('main', {}, h('section', { class: 'aktuell geschafft' }, h('h2', {}, 'Geschafft!'), h('p', { class: 'was' }, `„${p.name}“ ist fertig gestrickt.`), zuletztZeile(p),
-      knaeuelreihe(p), knopf('Ins Archiv legen', async () => { p.archiviert = true; await speichern(p); gehe(''); }, 'haupt breit')), teile)];
+      zeichne(p), h('div', { class: 'nadelreihe' }, verdient(p).map(x => markierer(x))), knopf('Ins Archiv legen', async () => { p.archiviert = true; await speichern(p); gehe(''); }, 'haupt breit')), teile)];
   }
 
   const n = fs.standVon(p, s.id).n, z = fs.zaehlung(s), pos = fs.positionsText(s, n), jetzt = fs.detailsFuer(s, n);
@@ -1090,32 +1093,42 @@ function hakenliste(p, s, n, z, tun) {
     !z.offen && z.gesamt > n + 1 + DANACH && knopf(ansicht.danach ? 'Weniger anzeigen' : `Alle bis ${z.gesamt} anzeigen`, umschalten('danach'), 'leise links'));
 }
 
-// Für jedes fertige Teil gibt es ein Wollknäuel
-const FARBEN = ['#b5475f', '#d08a3c', '#6f8a4e', '#3f7f8c', '#7a5aa0', '#c46a8f', '#4d6fae', '#a0793d'];
-const knaeuel = (i, fertig) => h('span', { class: 'knaeuel' + (fertig ? ' voll' : ''), style: `--wolle:${FARBEN[i % FARBEN.length]}`, 'aria-hidden': 'true' });
-const knaeuelreihe = p => {
-  const fertig = new Set(fs.fertigeTeile(p));
-  return h('div', { class: 'knaeuelreihe', role: 'img', 'aria-label': `${fertig.size} von ${p.plan.abschnitte.length} Teilen fertig` }, p.plan.abschnitte.map((a, i) => knaeuel(i, fertig.has(a))));
-};
+// Belohnung: Die Zeichnung färbt sich ein, Markierer fallen, und zu jedem fertigen Teil gehört ein Anhänger
+const zeichne = (p, neu) => zeichnung(p, p.plan.abschnitte.map(a => ({ name: a.name, anteil: a.schritte.every(s => fs.standVon(p, s.id).fertig) ? 1 : Math.min(.97, fs.abschnittStand(p, a).prozent / 100) })), neu);
+const verdient = p => p.plan.abschnitte.map((a, i) => [a, i]).filter(([a]) => a.schritte.length && a.schritte.every(s => fs.standVon(p, s.id).fertig)).map(([, i]) => anhaengerNr(p, i));
 
-function konfetti() {
+function zeichnungWaehlen(p) {
+  return fenster('Zeichnung und Farbe', () => {
+    const inhalt = h('div', { class: 'feier' });
+    const malen = () => inhalt.replaceChildren(zeichne(p),
+      h('div', { class: 'farbwahl', role: 'group', 'aria-label': 'Farbe der Wolle' }, WOLLE.map(([name, farbe], i) => h('button', { type: 'button', 'aria-label': name, 'aria-pressed': String((p.farbe || 0) === i), style: `background:${farbe}`, onclick: () => setzen({ farbe: i }) }))),
+      h('label', { class: 'feld' }, h('span', {}, 'Was strickst du?'), h('select', { onchange: e => setzen({ form: e.target.value || null }) },
+        h('option', { value: '', selected: !p.form }, 'Automatisch erkennen'), Object.entries(FORMEN).map(([k, t]) => h('option', { value: k, selected: p.form === k }, t)))));
+    const setzen = async neu => { Object.assign(p, neu); malen(); await speichern(p); };
+    malen();
+    return inhalt;
+  }).then(neuZeichnen);
+}
+
+function markiererRegen() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const k = h('div', { class: 'konfetti', 'aria-hidden': 'true' }, Array.from({ length: 70 }, (_, i) => h('i', { style: `left:${Math.random() * 100}%;background:${FARBEN[i % FARBEN.length]};animation-delay:${(Math.random() * 0.7).toFixed(2)}s;animation-duration:${(1.8 + Math.random() * 1.6).toFixed(2)}s;--dreh:${Math.round(Math.random() * 900 - 450)}deg;--weg:${Math.round(Math.random() * 120 - 60)}px` })));
+  const zufall = (a, b) => a + Math.random() * (b - a);
+  const k = h('div', { class: 'regen', 'aria-hidden': 'true' }, Array.from({ length: 34 }, (_, i) => h('i', { style: `left:${zufall(-2, 94).toFixed(1)}%;--boden:${zufall(0, 2.1).toFixed(1)}rem;--dreh:${Math.round(zufall(-420, 420))}deg;animation-delay:${zufall(0, 1.1).toFixed(2)}s;animation-duration:${zufall(1.1, 1.8).toFixed(2)}s` }, markierer(i, WOLLE[i % WOLLE.length][1]))));
   document.body.append(k);
   if (k.showPopover) { k.popover = 'manual'; k.showPopover(); }
-  setTimeout(() => k.remove(), 4300);
+  setTimeout(() => k.remove(), 5200);
 }
 function belohnung(p, teil) {
   navigator.vibrate?.([40, 60, 40, 60, 120]);
-  const s = fs.aktuellerSchritt(p);
+  const s = fs.aktuellerSchritt(p), nr = p.plan.abschnitte.indexOf(teil), anh = anhaengerNr(p, nr);
   if (s) {
     const fertig = fs.fertigeTeile(p).length, alle = p.plan.abschnitte.length, naechster = p.plan.abschnitte.find(a => a.schritte.includes(s));
-    fenster(`${teil.name} geschafft!`, zu => h('div', { class: 'feier' }, knaeuelreihe(p),
+    fenster(`${teil.name} geschafft!`, zu => h('div', { class: 'feier fest' }, zeichne(p, nr),
       h('p', { class: 'gross' }, `${fertig} von ${alle} Teilen fertig`),
-      h('p', {}, alle - fertig === 1 ? 'Ein neues Wollknäuel für dich. Nur noch ein Teil!' : 'Ein neues Wollknäuel für dich. Weiter so!'),
+      h('p', { class: 'gewinn' }, markierer(anh), h('span', {}, 'Dein neuer Maschenmarkierer: ', h('strong', {}, ANHAENGER[anh][0]))),
       knopf(`Weiter mit ${naechster.name}`, () => zu(), 'haupt breit')));
   }
-  konfetti();
+  markiererRegen();
 }
 
 function stelleEingeben(p, s, tun) {
@@ -1157,6 +1170,7 @@ function strickmenue(p) {
         h('div', { class: 'knopfreihe' }, knopf('Abbrechen', () => zu(false)), knopf('So ordnen', () => zu(true), 'haupt'))]);
       if (ja) { p.plan.abschnitte = neu; if (await speichern(p)) neuZeichnen(); }
     }],
+    ['Zeichnung und Farbe', () => zeichnungWaehlen(p)],
     ['Alle Aufgaben ansehen', () => gehe('alles/' + p.id)],
     p.vorlage?.groessen.length > 1 && ['Größe wechseln', () => gehe('groesse/' + p.id)],
     ['Name, Foto und Dateien', () => projektBearbeiten(p)],
