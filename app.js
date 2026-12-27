@@ -646,7 +646,7 @@ seiten.pruefen = async p => {
     punkte.push(punkt(titel, plan[k].length ? h('ul', {}, plan[k].map(e => h('li', {}, e.text))) : h('p', { class: 'klein' }, 'Dazu steht nichts in der Anleitung.'),
       knopf('Ändern', () => gruppeBearbeiten(plan, k, titel, async geaendert => {
         await aendern();
-        if (geaendert && k !== 'maschenprobe') melde('Anderes Garn oder andere Nadeln? Vergleiche deine Maschenprobe.', { text: 'Vergleichen', fn: () => gehe('probe/' + p.id) });
+        if (geaendert && k !== 'maschenprobe') melde('Gespeichert. Die Schritte bleiben gleich. Passt deine Maschenprobe?', { text: 'Vergleichen', fn: () => gehe('probe/' + p.id) });
       }), '', { 'aria-label': `${titel} ändern` })));
     if (k === 'maschenprobe') punkte.at(-1).append(h('div', { class: 'probezeile' }, probeKurz(p) && h('p', {}, h('strong', {}, probeKurz(p))), h('a', { class: 'knopf breit', href: '#/probe/' + p.id }, 'Mit meiner Probe vergleichen')));
   }
@@ -754,7 +754,7 @@ seiten.probe = async p => {
       h('p', { class: 'klein' }, 'Stricke ein Stück von etwa 15 x 15 cm im Muster der Maschenprobe, wasche und trockne es wie das fertige Teil und zähle in der Mitte.'),
       h('div', { class: 'doppelt' }, m, r), h('div', { class: 'doppelt' }, cm, nadel)),
     fehler, ergebnis,
-    h('p', { class: 'klein' }, 'Die Maschenzahlen der Anleitung ändert die App nicht.'));
+    h('p', { class: 'kasten' }, h('span', {}, h('strong', {}, 'Die Anleitung bleibt unverändert. '), 'Dieser Vergleich rechnet nur aus, wie groß dein Teil wird. Maschenzahlen, Reihen und Schritte passt die App nicht an.')));
   return [kopf('Maschenprobe vergleichen', p.gestartet ? 'stricken/' + p.id : 'pruefen/' + p.id), seite];
 };
 seiten.probe.brauchtProjekt = true;
@@ -763,7 +763,7 @@ seiten.probe.brauchtProjekt = true;
 function gruppeBearbeiten(plan, k, titel, fertig) {
   return fenster(titel, zu => {
     const t = feld('Eine Angabe pro Zeile', plan[k].map(e => e.text.replace(/\s*\n\s*/g, ' ')).join('\n'), { mehrzeilig: true, rows: 7 });
-    return [t, knopf('Speichern', () => {
+    return [h('p', { class: 'kasten' }, 'Du änderst hier nur diese Angabe. Maschenzahlen, Reihen und Schritte bleiben, wie sie in der Anleitung stehen. Ob es trotzdem passt, zeigt dir der Vergleich mit deiner Maschenprobe.'), t, knopf('Speichern', () => {
       const alt = [...plan[k]], vorher = alt.map(e => e.text).join('\n');
       plan[k] = t.ein.value.split('\n').map(z => z.trim()).filter(Boolean).map(text => {
         const i = alt.findIndex(e => e.text.replace(/\s*\n\s*/g, ' ') === text);
@@ -879,7 +879,7 @@ function schrittBearbeiten(s, fertig) {
       zeilen.push(r); details.append(k);
     };
     x.reihenDetails.forEach(neueZeile);
-    return [titel, was, wie,
+    return [s && h('p', { class: 'kasten' }, 'Du änderst nur diesen Schritt. Prüfe selbst, ob die folgenden Schritte noch dazu passen, zum Beispiel die Maschenzahlen.'), titel, was, wie,
       h('label', { class: 'feld' }, h('span', {}, 'Gestrickt wird in'), einheit), h('div', { class: 'doppelt' }, reihen, wdh), mass, danach,
       h('h3', {}, 'Besonderheiten einzelner Reihen'), details, knopf('+ Reihe', () => neueZeile(null), 'leise links'),
       original, seite, schrift, pf.knoten, fehler,
