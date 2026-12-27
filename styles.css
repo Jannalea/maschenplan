@@ -90,11 +90,11 @@ blockquote { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--linie
 /* Strickansicht */
 .strickkopf { display: grid; gap: .5rem; grid-template-columns: minmax(0, 1fr); } .kopfzeile { display: flex; align-items: center; gap: .5rem; } .kopfzeile h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 1.0625rem; }
 .abschnitt { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem .8rem; } .abschnitt .balken { width: 100%; }
-.seite-stricken main { padding-bottom: calc(16rem + env(safe-area-inset-bottom)); }
+.seite-stricken main { padding-bottom: calc(18rem + env(safe-area-inset-bottom)); }
 .aktuell { background: var(--flaeche); border: 2px solid var(--beere); border-radius: 22px; padding: 1.1rem; display: grid; gap: .9rem; grid-template-columns: minmax(0, 1fr); }
-.aktuell > h2 { font-size: 1.6rem; } .aktuell .was { font-size: 1.3rem; line-height: 1.6; } .aktuell .wie { font-size: 1.125rem; line-height: 1.65; }
+.aktuell > h2 { font-size: 1.25rem; } .aktuell .was, .aktuell .wie { font-size: 1.0625rem; line-height: 1.55; } .aktuell details > .was { margin-bottom: .5rem; }
 .aktuell details { border-top: 1px solid var(--linie); padding-top: .4rem; margin-bottom: -.5rem; } .aktuell details[open] { margin-bottom: 0; }
-.jetzt { background: var(--beere-hell); border-radius: 16px; padding: .9rem 1rem; display: grid; gap: .5rem; } .jetzt p:not(.fakten) { font-size: 1.3rem; line-height: 1.55; } .jetzt .fakten { color: inherit; }
+.jetzt { background: var(--beere-hell); border-radius: 16px; padding: .9rem 1rem; display: grid; gap: .5rem; } .jetzt p:not(.fakten) { font-size: 1.125rem; line-height: 1.5; } .aktuell .ausfuehrlich { border: 0; padding: 0; } .ausfuehrlich summary { min-height: 40px; font-size: .9375rem; color: var(--leise); } .jetzt .fakten { color: inherit; }
 .abk { padding: .3em .1em; color: var(--beere); text-decoration: underline dotted; text-decoration-thickness: 2px; text-underline-offset: .22em; cursor: pointer; touch-action: manipulation; }
 .erledigte { border-radius: 16px; background: var(--tief); padding: 0 1rem; } .erledigte > summary { color: var(--moos); } .erledigte[open] { padding-bottom: .5rem; }
 .schrittzeile { border-top: 1px solid var(--linie); } .schrittzeile > :not(summary) { margin: 0 0 .7rem; } .schrittzeile .haken { color: var(--moos); } .notiz { font-style: italic; }
@@ -102,7 +102,12 @@ blockquote { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--linie
 .werkzeuge > * { flex: 1; } .geschafft { text-align: center; }
 .leiste { position: fixed; inset: auto 0 0; z-index: 5; background: var(--grund); border-top: 1px solid var(--linie); padding: .5rem max(.75rem, env(safe-area-inset-right)) calc(.75rem + env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left)); display: grid; gap: .5rem; justify-items: center; } .leiste > * { width: 100%; max-width: 40rem; }
 .stand { text-wrap: balance; min-height: 48px; border: 0; background: none; color: inherit; font: 700 1.3rem/1.25 ui-rounded, system-ui, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
-.tasten { display: grid; grid-template-columns: 1fr 2fr; gap: .75rem; } .taste { min-height: 80px; border-radius: 22px; border: 2px solid var(--beere); font: 700 2.6rem/1 ui-rounded, system-ui, sans-serif; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.zaehlwerk { display: grid; gap: .45rem; } .zahlen { display: flex; justify-content: space-evenly; gap: 1rem; } .zahl { display: grid; justify-items: center; }
+.zahl-name { font-size: .9375rem; font-weight: 600; color: var(--leise); } .zahl b { font-size: 3.5rem; line-height: 1; } .zahl .von { font-size: 1.5rem; color: var(--leise); }
+.kaestchen { display: flex; gap: 3px; width: 100%; } .kaestchen i { flex: 1; height: 12px; border-radius: 4px; background: var(--tief); } .kaestchen .voll { background: var(--moos); } .kaestchen .dran { background: var(--beere); }
+.knopf.kopiert, .knopf.kopiert:active { background: #2f7a3d; border-color: #2f7a3d; color: #fff; }
+.tasten { display: grid; grid-template-columns: 1fr 2fr; gap: .75rem; } .taste { min-height: 72px; border-radius: 22px; border: 2px solid var(--beere); font: 700 2.6rem/1 ui-rounded, system-ui, sans-serif; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .minus { background: var(--flaeche); color: var(--beere); } .plus { background: var(--beere); color: var(--auf-beere); } .taste:active:not(:disabled) { transform: scale(.98); } .fertigtaste { font-size: 1.5rem; }
 
 /* Glossar */
@@ -125,4 +130,6 @@ dialog { color: var(--tinte); } dialog::backdrop { background: rgba(20, 14, 12, 
 .meldung { pointer-events: auto; display: flex; align-items: center; gap: .8rem; max-width: 36rem; padding: .8rem 1.1rem; border-radius: 14px; background: var(--tinte); color: var(--grund); font-weight: 600; } .meldung .knopf { color: inherit; text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 /* Querformat und sehr niedrige Bildschirme: Tasten kleiner, damit der Schritt lesbar bleibt */
-@media (max-height: 520px) { .leiste { grid-template-columns: 1fr 1fr; align-items: center; } .leiste > .fertigtaste, .leiste > .zuletzt { grid-column: 1 / -1; } .taste { min-height: 56px; font-size: 2rem; } .kopf { position: static; } }
+@media (max-height: 520px) { .zahl b { font-size: 2.2rem; } .leiste { grid-template-columns: 1fr 1fr; align-items: center; } .leiste > .fertigtaste, .leiste > .zuletzt { grid-column: 1 / -1; } .taste { min-height: 56px; font-size: 2rem; } .kopf { position: static; } }
+/* Kleine Handys: Zählbereich niedriger, damit mehr vom Schritt zu sehen ist */
+@media (max-height: 640px) { .zahl b { font-size: 2.4rem; } .zahl .von { font-size: 1.2rem; } .taste { min-height: 56px; } .leiste { gap: .35rem; } .leiste .zuletzt { font-size: .875rem; line-height: 1.35; } }

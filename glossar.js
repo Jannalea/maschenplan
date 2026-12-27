@@ -105,7 +105,9 @@ export function findeKuerzel(text, lexikon) {
     const vorneFrei = !BUCHSTABE.test(davor) || (/\d/.test(davor) && !/^\d/.test(m[0]));
     const hintenFrei = !BUCHSTABE.test(danach) || (/^[kp]$/.test(m[0]) && /\d/.test(danach));
     const istGroesse = /(größe|gr\.|größen)\s*$/i.test(text.slice(0, start)) && m[0].length === 1;
-    if (!eintrag || !vorneFrei || !hintenFrei || istGroesse) {
+    // „M, L und XL“ oder „S/M“ meint Größen, nicht Maschen
+    const nebenGroesse = m[0] === 'M' && (/^\s*(,|\/|und|oder|bis|–|-)\s*(L|X{1,4}L|\dXL)(?![\p{L}])/u.test(text.slice(ende)) || /(^|[^\p{L}])X{0,3}S\s*(,|\/|und|oder|bis|–|-)\s*$/u.test(text.slice(0, start)));
+    if (nebenGroesse || !eintrag || !vorneFrei || !hintenFrei || istGroesse) {
       muster.lastIndex = start + 1;
       continue;
     }

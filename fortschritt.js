@@ -46,6 +46,23 @@ export function detailsFuer(s, n) {
   return (s.reihenDetails || []).filter(d => d.reihe === p.reihe && (!d.wiederholung || d.wiederholung === p.wiederholung));
 }
 
+const ersterSatz = t => (/^.*?[.!?](?=\s+\p{Lu})/su.exec(t) || [t])[0];
+const ohneZahlen = t => (t || '').replace(/\d+/g, '#');
+function gleicherAblauf(d, e) {
+  if (d === e) return true;
+  if (d.kurz && e.kurz) return ohneZahlen(d.kurz) === ohneZahlen(e.kurz);
+  // Ohne Kurzfassung nur kürzen, wenn der weggelassene Teil nichts Neues sagt
+  const rest = x => x.text.slice(ersterSatz(x.text).length).replace(/\d+/g, z => (Number(z) === x.maschenDanach ? '#' : z));
+  return ohneZahlen(d.text) === ohneZahlen(e.text) && rest(d) === rest(e);
+}
+/** Wurde diese Anweisung in diesem Schritt schon einmal erklärt? Dann reicht die Kurzfassung, sonst null. */
+export function kurzfassung(s, n, d) {
+  for (let i = 0; i < n; i++) {
+    if (detailsFuer(s, i).some(e => gleicherAblauf(d, e))) return d.kurz || ersterSatz(d.text);
+  }
+  return null;
+}
+
 function anteil(p, schritte) {
   let fertig = 0, summe = 0;
   for (const s of schritte) {
@@ -102,7 +119,10 @@ export function plus(p) {
 export function zuletztAbgehakt(p) {
   const l = p.fortschritt.zuletzt, s = l && alleSchritte(p.plan).find(x => x.id === l.id);
   if (!s) return null;
-  return { zeit: l.zeit, text: (l.n && positionsText(s, l.n - 1)) || s.titel };
+  if (!l.n) return { zeit: l.zeit, text: s.titel };
+  const z = zaehlung(s), o = position(s, l.n - 1), e = s.einheit || 'Reihe';
+  const teile = [(z.reihen > 1 || (z.offen && !s.reihen)) && `${e} ${o.reihe}`, (z.wdh > 1 || (z.offen && s.reihen)) && `Wiederholung ${o.wiederholung}`];
+  return { zeit: l.zeit, text: teile.filter(Boolean).join(', ') || s.titel };
 }
 
 export function minus(p) {

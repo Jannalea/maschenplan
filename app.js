@@ -1,9 +1,9 @@
 // Maschenplan – Oberfläche
 import * as db from './daten.js';
-import { pruefeAnleitung, planFuerGroesse, bauePrompt } from './format.js';
+import { pruefeAnleitung, planFuerGroesse, bauePrompt, istImpressum } from './format.js';
 import * as fs from './fortschritt.js';
 import { ALLGEMEIN, baueLexikon, findeKuerzel } from './glossar.js';
-import { zeigeOriginal, oeffnePdf, fotosAusPdf } from './original.js';
+import { zeigeOriginal, oeffnePdf, fotosAusPdf, textAusPdf } from './original.js';
 import { beispielAnlegen } from './beispiel.js';
 
 const app = document.getElementById('app');
@@ -278,6 +278,7 @@ async function zeigeSeite() {
     if (id) {
       p = await db.holeProjekt(id);
       if (!p) { gehe(''); return; }
+      if (p.plan) for (const [k] of LISTEN) p.plan[k] = p.plan[k].filter(e => !istImpressum(e.text));
     } else if (seite.brauchtProjekt) { gehe(''); return; }
     inhalt = await seite(p);
   } catch (e) {
@@ -359,6 +360,7 @@ async function projektLoeschen(p) {
   zeigeSeite();
 }
 async function projektBearbeiten(p) {
+  const ort = location.hash;
   await fenster('Name, Foto und Dateien', zu => {
     const name = feld('Name', p.name);
     const liste = h('div', {});
@@ -394,7 +396,7 @@ async function projektBearbeiten(p) {
       }, 'haupt breit'),
     ];
   });
-  neuZeichnen();
+  if (location.hash === ort) neuZeichnen();
 }
 
 // ----- Neues Projekt -----
@@ -453,17 +455,51 @@ seiten.neu = async () => {
 
 // ----- Einlesen über den Claude-Chat -----
 
+/** Text der Anleitung für den Prompt. anhaengen = Dateien, die Claude nur als Bild lesen kann */
+async function anleitungstext(p) {
+  const teile = [p.quelltext], anhaengen = [];
+  let seite = 0, ausPdf = false, neu = false;
+  for (const d of p.dateien) {
+    if (d.typ !== 'application/pdf') { seite++; anhaengen.push(d); continue; }
+    if (!d.seiten) {
+      try { d.seiten = await textAusPdf((await db.holeDatei(d.id)).daten); neu = true; } catch (e) { console.warn('PDF-Text nicht lesbar', e); anhaengen.push(d); continue; }
+    }
+    // Fast kein Text: vermutlich eingescannt
+    if (d.seiten.join('').length < 40 * d.seiten.length) { anhaengen.push(d); seite += d.seiten.length; continue; }
+    ausPdf = true;
+    for (const t of d.seiten) teile.push(`=== Seite ${++seite} ===\n${t}`);
+  }
+  if (neu) await speichern(p);
+  return { text: teile.filter(Boolean).join('\n\n'), anhaengen, ausPdf };
+}
+
+const CLAUDE = 'https://claude.ai/new';
 seiten.einlesen = async p => {
-  const prompt = bauePrompt(p.quelltext, p.dateien.length > 0);
+  const { text: volltext, anhaengen, ausPdf } = await anleitungstext(p);
+  const prompt = bauePrompt(volltext, anhaengen.length > 0, ausPdf);
+  const kopierknopf = knopf('Kopieren und Claude öffnen', async () => {
+    if (kopierknopf.classList.contains('kopiert')) return;
+    if (!await kopieren(prompt)) return;
+    const nr = lauf;
+    kopierknopf.classList.add('kopiert');
+    kopierknopf.textContent = '✓ Kopiert, Claude öffnet sich …';
+    navigator.vibrate?.(20);
+    setTimeout(() => {
+      kopierknopf.classList.remove('kopiert');
+      kopierknopf.textContent = 'Kopieren und Claude öffnen';
+      if (nr === lauf && document.visibilityState === 'visible') location.href = CLAUDE;
+    }, 2500);
+  }, 'haupt breit');
   const eingabe = h('textarea', { id: 'json', rows: 8, spellcheck: 'false', autocapitalize: 'off', placeholder: 'Antwort von Claude hier einfügen', value: p.eingabe || '' });
   eingabe.addEventListener('input', () => { p.eingabe = eingabe.value; speichern(p); });
   const fehler = h('div', { role: 'alert' });
   const kopieren = async (text, ok) => {
-    try { await navigator.clipboard.writeText(text); melde(ok); } catch {
+    try { await navigator.clipboard.writeText(text); if (ok) melde(ok); return true; } catch {
       const t = h('textarea', { value: text, readonly: true });
       document.body.append(t); t.select();
       const geklappt = document.execCommand('copy'); t.remove();
-      melde(geklappt ? ok : 'Kopieren hat nicht geklappt. Öffne „Prompt ansehen“ und markiere den Text von Hand.');
+      if (!geklappt) melde('Kopieren hat nicht geklappt. Öffne „Text ansehen“ und markiere ihn von Hand.'); else if (ok) melde(ok);
+      return geklappt;
     }
   };
   const pruefen = async () => {
@@ -489,17 +525,19 @@ seiten.einlesen = async p => {
     kopf('Anleitung einlesen', p.plan ? 'pruefen/' + p.id : ''),
     h('main', {},
       h('p', {}, 'Claude zerlegt deine Anleitung in einzelne Schritte. Das machst du im normalen Claude-Chat, einen besonderen Schlüssel brauchst du nicht.'),
-      h('section', { class: 'anleitungsschritt' }, h('h2', {}, '1. Prompt kopieren'),
-        p.quelltext && h('p', {}, 'Der Text deiner Anleitung ist schon enthalten.'),
-        knopf('Prompt kopieren', () => kopieren(prompt, 'Prompt kopiert.'), 'haupt breit'),
-        h('details', {}, h('summary', {}, 'Prompt ansehen'), h('pre', { class: 'prompt' }, prompt))),
-      h('section', { class: 'anleitungsschritt' }, h('h2', {}, '2. Im Claude-Chat einfügen'),
-        h('p', {}, 'Öffne einen neuen Chat', p.dateien.length ? ', hänge die Anleitung an' : '', ', füge den Prompt ein und sende ihn ab. Bei langen Anleitungen dauert die Antwort ein paar Minuten.'),
-        p.dateien.length > 0 && h('p', { class: 'klein' }, 'Falls du die Datei nicht mehr griffbereit hast:'),
-        p.dateien.map(d => knopf(`${d.name} teilen oder speichern`, async () => { const f = await db.holeDatei(d.id); if (f) teilenOderLaden(new File([f.daten], f.name, { type: f.typ })); }, 'leise links')),
-        h('a', { class: 'knopf breit', href: 'https://claude.ai/new', target: '_blank', rel: 'noopener noreferrer' }, 'Claude öffnen')),
-      h('section', { class: 'anleitungsschritt' }, h('h2', {}, h('label', { for: 'json' }, '3. Antwort hier einfügen')),
+      h('section', { class: 'anleitungsschritt' }, h('h2', {}, '1. An Claude geben'),
+        h('p', {}, volltext ? 'Deine Anleitung und der Auftrag für Claude werden zusammen kopiert. Danach öffnet sich Claude.' : 'Der Auftrag für Claude wird kopiert. Danach öffnet sich Claude.'),
+        kopierknopf,
+        h('p', {}, 'Tippe dort lange ins Textfeld, wähle „Einsetzen“ und sende ab. Bei langen Anleitungen dauert die Antwort ein paar Minuten.'),
+        anhaengen.length > 0 && h('div', { class: 'kasten' }, h('p', {}, 'Diese Dateien enthalten nur Bilder. Hänge sie im Chat zusätzlich an. Hast du sie nicht griffbereit, speichere sie vorher hier:'),
+          anhaengen.map(d => knopf(d.name, async () => { const f = await db.holeDatei(d.id); if (f) teilenOderLaden(new File([f.daten], f.name, { type: f.typ })); }))),
+        h('details', {}, h('summary', {}, 'Text ansehen'), h('pre', { class: 'prompt' }, prompt)),
+        h('a', { class: 'knopf leise links', href: CLAUDE, target: '_blank', rel: 'noopener noreferrer' }, 'Claude ohne Kopieren öffnen')),
+      h('section', { class: 'anleitungsschritt' }, h('h2', {}, h('label', { for: 'json' }, '2. Antwort hier einfügen')),
         h('p', {}, 'Kopiere den ganzen Code-Block aus der Antwort.'),
+        navigator.clipboard?.readText && knopf('Kopierte Antwort einfügen', async () => {
+          try { eingabe.value = await navigator.clipboard.readText(); eingabe.dispatchEvent(new Event('input')); } catch { melde('Das hat nicht geklappt. Tippe lange ins Feld und wähle „Einsetzen“.'); eingabe.focus(); }
+        }, 'breit'),
         eingabe,
         dateiwahl('Oder als Datei wählen', { accept: '.json,.txt,application/json,text/plain' }, async ([d]) => { eingabe.value = await d.text(); eingabe.dispatchEvent(new Event('input')); }),
         fehler,
@@ -750,7 +788,7 @@ function schrittBearbeiten(s, fertig) {
           if ([nr, wh, m].includes(undefined)) return;
           if (!nr || !txt) { fehler.textContent = 'Bei den Besonderheiten fehlt eine Reihennummer oder der Text.'; return; }
           if (nr > (z[0] || 1) || (wh && !(mass.ein.value.trim() && !z[1]) && wh > (z[1] || 1))) { fehler.textContent = `Reihe ${nr}${wh ? `, Durchgang ${wh}` : ''} gibt es in diesem Schritt nicht.`; return; }
-          neueDetails.push({ reihe: nr, wiederholung: wh, text: txt, maschenDanach: m, gleichzeitig: r.gleich.ein.checked });
+          neueDetails.push({ kurz: r.d?.text === txt ? r.d.kurz || '' : '', reihe: nr, wiederholung: wh, text: txt, maschenDanach: m, gleichzeitig: r.gleich.ein.checked });
         }
         const neu = { ...x, id: x.id || db.neueId(), titel: t || w.slice(0, 60), was: w || t, wie: wie.ein.value.trim(), original: original.ein.value.trim(), einheit: einheit.value, reihen: z[0], wiederholungen: z[1], bisMass: mass.ein.value.trim(), maschenDanach: z[2], maschenBerechnet: z[2] === x.maschenDanach && !!x.maschenBerechnet, seite: z[3], strickschrift: schrift.ein.checked, reihenDetails: neueDetails, ...pf.werte() };
         zu(); fertig(neu);
@@ -760,7 +798,7 @@ function schrittBearbeiten(s, fertig) {
 
 // ----- Strickansicht -----
 
-const ansicht = { id: null, schritt: null, erledigte: false, original: false, notiz: false, reihen: false };
+const ansicht = { id: null, schritt: null, erledigte: false, original: false, notiz: false, reihen: false, erklaerung: false };
 let gesperrtBis = 0; // schützt nach einem Schrittwechsel vor versehentlichem Doppeltippen
 
 seiten.stricken = async p => {
@@ -769,7 +807,7 @@ seiten.stricken = async p => {
   if (bildschirmAn()) wach.an(); else wach.aus();
   const lexikon = baueLexikon(p.plan.abkuerzungen);
   const s = fs.aktuellerSchritt(p);
-  if (ansicht.id !== p.id || ansicht.schritt !== (s?.id ?? null)) Object.assign(ansicht, { erledigte: ansicht.id === p.id && ansicht.erledigte, id: p.id, schritt: s?.id ?? null, original: false, notiz: false, reihen: false });
+  if (ansicht.id !== p.id || ansicht.schritt !== (s?.id ?? null)) Object.assign(ansicht, { erledigte: ansicht.id === p.id && ansicht.erledigte, id: p.id, schritt: s?.id ?? null, original: false, notiz: false, reihen: false, erklaerung: false });
   const auf = k => ({ open: ansicht[k], ontoggle: e => { ansicht[k] = e.target.open; } });
 
   const tun = async fn => {
@@ -796,7 +834,7 @@ seiten.stricken = async p => {
     h('div', { class: 'kopfzeile' },
       h('a', { class: 'knopf rund', href: '#/', 'aria-label': 'Zurück zu den Projekten' }, '‹'),
       h('h1', {}, p.name),
-      h('button', { type: 'button', id: 'undo', class: 'knopf', disabled: !p.undo.length, onclick: () => tun(() => fs.rueckgaengig(p)) }, '↶ Rückgängig'),
+      h('button', { type: 'button', id: 'undo', class: 'knopf', disabled: !p.undo.length, onclick: () => tun(() => fs.rueckgaengig(p)) }, 'Rückgängig'),
       knopf('⋯', () => strickmenue(p), 'rund', { 'aria-label': 'Menü' })),
     h('div', { class: 'gesamt' }, balken(gesamt, 'Ganzes Projekt', 'maschen'), h('span', {}, gesamt.prozent + ' %')),
     s && h('div', { class: 'abschnitt' }, h('strong', {}, abschnitte[ai].name), h('span', { class: 'klein' }, `Abschnitt ${ai + 1} von ${abschnitte.length}`), balken(fs.abschnittStand(p, abschnitte[ai]), 'Abschnitt ' + abschnitte[ai].name, 'duenn')));
@@ -835,16 +873,18 @@ seiten.stricken = async p => {
 
   const n = fs.standVon(p, s.id).n, z = fs.zaehlung(s), pos = fs.positionsText(s, n), jetzt = fs.detailsFuer(s, n), ort = fs.position(s, n);
   const notizfeld = h('textarea', { rows: 3, 'aria-label': 'Notiz zu diesem Schritt', placeholder: 'z. B. mit 3,5er Nadel gestrickt', value: p.notizen[s.id] || '', oninput: () => { p.notizen[s.id] = notizfeld.value; speichern(p); } });
+  // Einmal erklären, danach nur noch zählen: Ab der zweiten Reihe ist die Erklärung eingeklappt.
+  const erklaerung = [h('p', { class: 'was' }, mitKuerzeln(s.was, lexikon)), s.wie && h('p', { class: 'wie' }, mitKuerzeln(s.wie, lexikon))];
   const karte = h('section', { class: 'aktuell', 'aria-label': 'Aktueller Schritt' },
     h('h2', {}, s.titel),
     s.pruefen && pruefHinweis(s.pruefenGrund),
     jetzt.length > 0 && h('div', { class: 'jetzt' }, h('h3', {}, `Jetzt in ${s.einheit || 'Reihe'} ${ort.reihe}`, jetzt.some(d => d.gleichzeitig) && h('span', { class: 'marke-klein' }, 'gleichzeitig')),
-      jetzt.map(d => [h('p', {}, mitKuerzeln(d.text, lexikon)), d.maschenDanach !== null && d.maschenDanach !== undefined && h('p', { class: 'fakten' }, `Danach: ${maschen(d.maschenDanach)}`)])),
-    h('p', { class: 'was' }, mitKuerzeln(s.was, lexikon)),
+      jetzt.map(d => { const kurz = fs.kurzfassung(s, n, d); return [h('p', {}, mitKuerzeln(kurz || d.text, lexikon)), kurz && kurz !== d.text && h('details', { class: 'ausfuehrlich' }, h('summary', {}, 'Ausführlich'), h('p', {}, mitKuerzeln(d.text, lexikon))), d.maschenDanach !== null && d.maschenDanach !== undefined && h('p', { class: 'fakten' }, `Danach: ${maschen(d.maschenDanach)}`)]; })),
+    n === 0 && erklaerung,
     z.offen && h('p', { class: 'fakten' }, `Stricken, bis ${s.bisMass}`), !z.offen && s.bisMass && h('p', { class: 'fakten' }, `Zur Kontrolle: bis ${s.bisMass}`),
-    s.wie && h('p', { class: 'wie' }, mitKuerzeln(s.wie, lexikon)),
     s.maschenDanach !== null && h('p', { class: 'fakten' }, `Nach diesem Schritt: ${maschen(s.maschenDanach)}${s.maschenBerechnet ? ' (berechnet, steht nicht im Original)' : ''}`),
     s.strickschrift && knopf(s.seite ? `Strickschrift ansehen (Seite ${s.seite})` : 'Strickschrift ansehen', () => zeigeOriginal(p, s.seite), 'breit'),
+    n > 0 && h('details', auf('erklaerung'), h('summary', {}, 'So geht es'), erklaerung),
     s.reihenDetails.length > 1 && h('details', auf('reihen'), h('summary', {}, `Alle besonderen ${s.einheit || 'Reihe'}n`), h('ul', { class: 'reihenliste' }, s.reihenDetails.map(d => {
       const nr = ((d.wiederholung || ort.wiederholung) - 1) * z.reihen + d.reihe;
       const klasse = jetzt.includes(d) ? 'dran' : nr <= n ? 'vorbei' : '';
@@ -856,7 +896,7 @@ seiten.stricken = async p => {
   const uebrig = abschnitte.map(a => [a, a.schritte.filter(x => x !== s && !fs.standVon(p, x.id).fertig)]).filter(([, l]) => l.length);
   const leiste = z.zaehler
     ? h('footer', { class: 'leiste' }, zuletztZeile(p),
-      h('button', { type: 'button', class: 'stand', 'aria-live': 'polite', onclick: () => stelleEingeben(p, s, tun) }, pos),
+      h('button', { type: 'button', class: 'stand', 'aria-live': 'polite', onclick: () => stelleEingeben(p, s, tun) }, h('span', { class: 'nur-vorlesen' }, pos), zaehlwerk(s, n, z, ort)),
       h('div', { class: 'tasten' },
         h('button', { type: 'button', id: 'minus', class: 'taste minus', disabled: n < 1, 'aria-label': 'Eine zurück', onclick: () => tun(() => fs.minus(p)) }, '−'),
         h('button', { type: 'button', id: 'plus', class: 'taste plus', 'aria-label': `${s.reihen ? s.einheit : 'Wiederholung'} fertig, weiterzählen`, onclick: () => tun(() => fs.plus(p)) }, '+')),
@@ -868,6 +908,18 @@ seiten.stricken = async p => {
     uebrig.length > 0 && h('section', { class: 'danach' }, h('h2', {}, 'Danach'), uebrig.map(([a, l]) => [h('h3', {}, a.name), l.map(x => zeileFuer(x, false))]))), leiste];
 };
 seiten.stricken.brauchtProjekt = true;
+
+/** Große Zahlen und darunter ein Kästchen je Wiederholung bzw. Reihe */
+function zaehlwerk(s, n, z, ort) {
+  const e = s.einheit || 'Reihe', offenOhneMuster = z.offen && !s.reihen;
+  const zahl = (name, wert, von) => h('span', { class: 'zahl' }, h('span', { class: 'zahl-name' }, name), h('span', {}, h('b', {}, String(wert)), von && h('span', { class: 'von' }, ` / ${von}`)));
+  const felder = [
+    (z.reihen > 1 || offenOhneMuster) && zahl(e, ort.reihe, offenOhneMuster ? null : z.reihen),
+    (z.wdh > 1 || (z.offen && !offenOhneMuster)) && zahl('Wiederholung', ort.wiederholung, z.offen ? null : z.wdh)];
+  const anzahl = z.offen ? 0 : z.wdh > 1 ? z.wdh : z.reihen, jetzt = z.wdh > 1 ? ort.wiederholung : ort.reihe;
+  return h('span', { class: 'zaehlwerk', 'aria-hidden': 'true' }, h('span', { class: 'zahlen' }, felder),
+    anzahl > 1 && anzahl <= 40 && h('span', { class: 'kaestchen' }, Array.from({ length: anzahl }, (_, i) => h('i', { class: i + 1 < jetzt ? 'voll' : i + 1 === jetzt ? 'dran' : '' }))));
+}
 
 function stelleEingeben(p, s, tun) {
   const z = fs.zaehlung(s), o = fs.position(s, fs.standVon(p, s.id).n), einzeln = z.reihen === 1;

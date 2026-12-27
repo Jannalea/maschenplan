@@ -65,10 +65,10 @@ Am einfachsten geht das am Computer. Du brauchst etwa 10 Minuten.
 Du brauchst dafür ein Konto bei <https://claude.ai>, aber keinen API-Schlüssel.
 
 1. Tippe auf **Neues Projekt**. Gib einen Namen ein und wähle ein PDF oder Fotos aus, oder füge Text ein. Enthält das PDF ein Foto, wird es automatisch zum Projektfoto. Ein anderes wählst du im Projekt-Menü unter **Name, Foto und Dateien**.
-2. Tippe auf **Prompt kopieren**.
-3. Öffne einen neuen Claude-Chat, hänge die Anleitung an, füge den Prompt ein und sende ihn ab.
+2. Tippe auf **Kopieren und Claude öffnen**. Anleitung und Auftrag werden zusammen kopiert, nach 2,5 Sekunden öffnet sich Claude.
+3. Tippe dort lange ins Textfeld, wähle **Einsetzen** und sende ab. Nur bei Fotos und eingescannten PDFs musst du die Datei zusätzlich anhängen, die App sagt es dir.
 4. Kopiere den ganzen Code-Block aus der Antwort.
-5. Füge ihn in der App ein und tippe auf **Prüfen und übernehmen**.
+5. Gehe zurück zu Maschenplan, tippe auf **Kopierte Antwort einfügen** und dann auf **Prüfen und übernehmen**.
 6. Wähle deine Größe. Nennt die Anleitung Maße, stehen sie dabei.
 7. Prüfe kurz Garn, Nadeln, Maschenprobe und die unklaren Stellen, höchstens 10 Punkte. Claude kann sich irren. Wer möchte, sieht unter **Alle Schritte ansehen** die ganze Zerlegung.
 8. Tippe auf **Losstricken**.
@@ -81,8 +81,9 @@ Die Anleitung geht dabei an Claude, weil du sie selbst in den Chat stellst. Die 
 
 - **+** tippst du, wenn eine Reihe **fertig** ist. Nach der letzten Reihe kommt von selbst der nächste Schritt.
 - Über den Tasten steht, was du zuletzt abgehakt hast und wann.
+- Jeder Ablauf wird einmal erklärt. Danach siehst du eine Kurzfassung, die Erklärung steht unter **So geht es**.
 - **Rückgängig** nimmt die letzten 100 Eingaben zurück, auch nach einem Neustart.
-- Tippst du auf „Reihe 3 von 8“, kannst du deine Stelle direkt eingeben.
+- Tippst du auf die großen Zahlen, kannst du deine Stelle direkt eingeben.
 - Gepunktet unterstrichene Wörter erklären sich beim Antippen.
 - Steht in der Anleitung nur ein Maß („bis 40 cm“), zählst du mit und tippst am Ende auf **Maß erreicht**. So ein Schritt zählt im Balken wie eine Reihe.
 - Korrekturen an den Schritten gelten für die gerade gewählte Größe.
@@ -107,7 +108,7 @@ Mit **Backup einspielen** holst du alles zurück, auch auf einem anderen Gerät.
 
 ## App später ändern
 
-Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v3`, zum Beispiel auf `maschenplan-v4`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
+Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v4`, zum Beispiel auf `maschenplan-v5`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
 
 ## Dateien
 

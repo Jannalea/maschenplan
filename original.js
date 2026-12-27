@@ -16,6 +16,19 @@ export async function oeffnePdf(daten) {
   return lib.getDocument({ data: new Uint8Array(daten.slice(0)), isEvalSupported: false }).promise;
 }
 
+/** Text aller Seiten eines PDFs. Bei eingescannten Seiten ist er leer. */
+export async function textAusPdf(daten) {
+  const pdf = await oeffnePdf(daten);
+  try {
+    const seiten = [];
+    for (let nr = 1; nr <= pdf.numPages; nr++) {
+      const inhalt = await (await pdf.getPage(nr)).getTextContent();
+      seiten.push(inhalt.items.map(t => (t.str || '') + (t.hasEOL ? '\n' : '')).join('').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim());
+    }
+    return seiten;
+  } finally { pdf.destroy(); }
+}
+
 /** Sucht in einem PDF nach echten Fotos (keine Logos, Textscans oder Strickschriften). Das beste zuerst. */
 export async function fotosAusPdf(daten) {
   const lib = await ladePdfjs();
