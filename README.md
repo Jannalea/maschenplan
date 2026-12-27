@@ -85,7 +85,8 @@ Stricke eine Maschenprobe und tippe unter **Kurz prüfen** auf **Mit meiner Prob
 
 - **+** tippst du, wenn eine Reihe **fertig** ist. Nach der letzten Reihe kommt von selbst der nächste Schritt.
 - Über den Tasten steht, was du zuletzt abgehakt hast und wann.
-- Jeder Ablauf wird einmal erklärt. Danach siehst du eine Kurzfassung, die Erklärung steht unter **So geht es**.
+- Im roten Kasten **Jetzt** steht immer, was in dieser Reihe zu tun ist. Beim ersten Mal ausführlich, danach kurz.
+- Notizen schreibst du im Menü unter **Notiz zu diesem Schritt**.
 - **Rückgängig** nimmt die letzten 100 Eingaben zurück, auch nach einem Neustart.
 - Tippst du auf die großen Zahlen, kannst du deine Stelle direkt eingeben.
 - Gepunktet unterstrichene Wörter erklären sich beim Antippen.
@@ -112,7 +113,7 @@ Mit **Backup einspielen** holst du alles zurück, auch auf einem anderen Gerät.
 
 ## App später ändern
 
-Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v7`, zum Beispiel auf `maschenplan-v8`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
+Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v8`, zum Beispiel auf `maschenplan-v9`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
 
 ## Dateien
 

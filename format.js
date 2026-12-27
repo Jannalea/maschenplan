@@ -381,7 +381,8 @@ SCHRITTE
 EINZELNE REIHEN UND GLEICHZEITIGE ANWEISUNGEN
 - "reihenDetails" beschreibt, was in einer bestimmten Reihe zu tun ist:
   {"reihe": 6, "wiederholung": 2, "text": "Zusätzlich am Anfang und Ende je 1 Masche abnehmen: Dafür 2 Maschen rechts zusammenstricken.", "kurz": "Am Anfang und Ende je 1 Masche abnehmen", "gleichzeitig": true, "maschenDanach": 76}
-- "text" erklärt die Reihe ausführlich. "kurz" ist die Erinnerung ab dem zweiten Mal: höchstens 8 Wörter, aber mit allen Zahlen, die sich ändern.
+- Hat ein Schritt "reihenDetails" und ist ein Durchgang höchstens 12 Reihen lang, beschreibe darin JEDE Reihe, auch die einfachen („Alle Maschen rechts stricken.“). So steht zu jeder Reihe da, was zu tun ist.
+- "text" erklärt die Reihe in höchstens 2 kurzen Sätzen, ohne die Maschenzahl danach zu wiederholen. "kurz" ist die Erinnerung ab dem zweiten Mal: höchstens 8 Wörter, aber mit allen Zahlen, die sich ändern.
 - "reihe" zählt innerhalb eines Durchgangs und beginnt bei 1. "wiederholung" gibt an, in welchem Durchgang das gilt; null bedeutet in jedem. 0 bedeutet: gilt für diese Größe nicht.
 - Löse gleichzeitige Anweisungen immer auf. Beispiel: „48 Reihen stricken, gleichzeitig in jeder 6. Reihe abnehmen“ wird zu "reihen": 6, "wiederholungen": 8 und einem Detail bei "reihe": 6 mit "gleichzeitig": true. Passt das nicht auf, nimm "wiederholungen": 1 und ein Detail für jede betroffene Reihe.
 - Laufen mehrere Anweisungen mit verschiedenem Rhythmus gleichzeitig, führe jede betroffene Reihe einzeln auf.

@@ -46,7 +46,7 @@ export function detailsFuer(s, n) {
   return (s.reihenDetails || []).filter(d => d.reihe === p.reihe && (!d.wiederholung || d.wiederholung === p.wiederholung));
 }
 
-const ersterSatz = t => (/^.*?[.!?](?=\s+\p{Lu})/su.exec(t) || [t])[0];
+export const ersterSatz = t => (/^.*?[.!?](?=\s+\p{Lu})/su.exec(t) || [t])[0];
 const ohneZahlen = t => (t || '').replace(/\d+/g, '#');
 function gleicherAblauf(d, e) {
   if (d === e) return true;
@@ -61,6 +61,43 @@ export function kurzfassung(s, n, d) {
     if (detailsFuer(s, i).some(e => gleicherAblauf(d, e))) return d.kurz || ersterSatz(d.text);
   }
   return null;
+}
+
+/** Die Maschenzahl steht schon extra da, der Satz „Danach sind es 64 Maschen.“ ist dann doppelt. */
+export function ohneMaschensatz(text, maschen) {
+  if (maschen === null || maschen === undefined) return text;
+  const t = text.replace(new RegExp(`\\s*(Danach|Jetzt|Nun|Es)\\s+(sind es|sind|hast du|bleiben)\\s+(noch\\s+)?${maschen}\\s+Maschen?(\\s+(übrig|auf der Nadel|auf den Nadeln))?\\.`, 'i'), '').trim();
+  return t || text;
+}
+
+/** Nächste Reihe mit eigener Anweisung nach der aktuellen: { n, details } oder null */
+export function naechsteBesondere(s, n) {
+  const z = zaehlung(s), ende = z.offen ? n + 1 + z.reihen : z.gesamt;
+  for (let i = n + 1; i < ende; i++) { const details = detailsFuer(s, i); if (details.length) return { n: i, details }; }
+  return null;
+}
+
+const KURZWORT = [[/\bMaschen?\b/g, 'M'], [/\brechts zusammen(ge)?strick(en|t)\b/gi, 're zus'], [/\blinks zusammen(ge)?strick(en|t)\b/gi, 'li zus'], [/\bzusammenstricken\b/gi, 'zus'], [/\brechts\b/g, 're'], [/\blinks\b/g, 'li'], [/,? dann /g, ', '], [/ stricken(?=\.?$)/g, '']];
+/** Übersicht der einzelnen Reihen in Stichworten; gleiche Reihen hintereinander werden zusammengefasst. */
+export function reihenUebersicht(s) {
+  const e = s.einheit === 'Runde' ? 'Rd' : 'R', mitWdh = s.reihenDetails.some(d => d.wiederholung);
+  const gleicheReihe = mitWdh && s.reihen > 1 && s.reihenDetails.length > 1 && s.reihenDetails.every(d => d.reihe === s.reihenDetails[0].reihe && d.wiederholung);
+  const zeilen = [];
+  const sortiert = [...s.reihenDetails].sort((a, b) => (a.wiederholung || 0) - (b.wiederholung || 0) || a.reihe - b.reihe);
+  for (const d of sortiert) {
+    const voll = ohneMaschensatz(d.text, d.maschenDanach), satz = d.kurz || ersterSatz(voll);
+    let text = satz.replace(/\.$/, '');
+    for (const [a, b] of KURZWORT) text = text.replace(a, b);
+    if (!d.kurz && satz.length < voll.length) text += ' …';
+    const l = zeilen.at(-1);
+    if (l && l.voll === voll && l.w === d.wiederholung && l.maschen === d.maschenDanach && l.bis === d.reihe - 1) { l.bis = d.reihe; l.details.push(d); continue; }
+    zeilen.push({ text, voll, maschen: d.maschenDanach, w: d.wiederholung, von: d.reihe, bis: d.reihe, details: [d] });
+  }
+  for (const z of zeilen) {
+    const r = `${e} ${z.von}${z.bis > z.von ? `–${z.bis}` : ''}`;
+    z.name = gleicheReihe ? `${z.w}. Mal` : z.w && s.wiederholungen !== 1 ? `${r}, ${z.w}. Mal` : r;
+  }
+  return { zeilen, jeweils: gleicheReihe ? `${s.einheit || 'Reihe'} ${s.reihenDetails[0].reihe}` : null };
 }
 
 function anteil(p, schritte) {

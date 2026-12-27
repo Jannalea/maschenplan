@@ -37,7 +37,7 @@ Danach in jeder Rd 8 M abnehmen, bis noch 8 M übrig sind.
 FERTIGSTELLEN
 Faden abschneiden, durch die restl. 8 M ziehen und festziehen. Fäden vernähen. Mütze anfeuchten, in Form legen und trocknen lassen. Nach Belieben einen Bommel annähen.`;
 
-const abnahme = (vorher, danach) => `Abnehmen: ${vorher} Maschen rechts, dann 2 Maschen rechts zusammenstricken. Das 8-mal, bis zum Ende der Runde. Danach sind es ${danach} Maschen.`;
+const abnahme = vorher => `Abnehmen: ${vorher} Maschen rechts, dann 2 Maschen rechts zusammenstricken. Das 8-mal, bis zum Ende der Runde.`;
 
 export const BEISPIEL = {
   format: 'maschenplan', version: 1, name: 'Mütze „Nordwind“ (Beispiel)',
@@ -106,9 +106,10 @@ export const BEISPIEL = {
         original: '12 Rd glatt re str, gleichzeitig in jeder 4. Rd 8 M gleichmäßig verteilt abnehmen = 72 (88) M.',
         einheit: 'Runde', reihen: 4, wiederholungen: 3, maschenDanach: [72, 88],
         reihenDetails: [
-          { reihe: 4, wiederholung: 1, gleichzeitig: true, text: abnahme('{10|12}', '{88|104}'), maschenDanach: [88, 104] },
-          { reihe: 4, wiederholung: 2, gleichzeitig: true, text: abnahme('{9|11}', '{80|96}'), maschenDanach: [80, 96] },
-          { reihe: 4, wiederholung: 3, gleichzeitig: true, text: abnahme('{8|10}', '{72|88}'), maschenDanach: [72, 88] },
+          ...[1, 2, 3].map(reihe => ({ reihe, text: 'Alle Maschen rechts stricken.' })),
+          { reihe: 4, wiederholung: 1, gleichzeitig: true, text: abnahme('{10|12}'), maschenDanach: [88, 104] },
+          { reihe: 4, wiederholung: 2, gleichzeitig: true, text: abnahme('{9|11}'), maschenDanach: [80, 96] },
+          { reihe: 4, wiederholung: 3, gleichzeitig: true, text: abnahme('{8|10}'), maschenDanach: [72, 88] },
         ],
       },
       {
@@ -117,11 +118,11 @@ export const BEISPIEL = {
         wie: 'Eine Runde normal rechts, eine Runde mit Abnahmen. Wenn die Maschen nicht mehr bequem um die Rundnadel reichen, verteilst du sie auf das NS.',
         original: 'Dann 10 (12) Rd str, dabei weiterhin 8 M abnehmen, jetzt in jeder 2. Rd = 32 (40) M. Sobald die Rundnadel zu lang wird, zum NS wechseln.',
         einheit: 'Runde', reihen: 2, wiederholungen: [5, 6], maschenDanach: [32, 40],
-        reihenDetails: [0, 1, 2, 3, 4, 5].map(i => ({
+        reihenDetails: [{ reihe: 1, text: 'Alle Maschen rechts stricken.' }, ...[0, 1, 2, 3, 4, 5].map(i => ({
           reihe: 2, wiederholung: i < 5 ? i + 1 : [0, 6], gleichzeitig: true,
-          text: abnahme(`{${Math.max(0, 7 - i)}|${9 - i}}`, `{${64 - 8 * i}|${80 - 8 * i}}`),
+          text: abnahme(`{${Math.max(0, 7 - i)}|${9 - i}}`),
           maschenDanach: [64 - 8 * i, 80 - 8 * i],
-        })),
+        }))],
       },
       {
         titel: 'Letzte Abnahmen: jede Runde',
@@ -130,10 +131,10 @@ export const BEISPIEL = {
         original: 'Danach in jeder Rd 8 M abnehmen, bis noch 8 M übrig sind.',
         einheit: 'Runde', reihen: [3, 4], maschenDanach: 8,
         reihenDetails: [
-          { reihe: [0, 1], text: abnahme('3', '32'), maschenDanach: 32 },
-          { reihe: [1, 2], text: abnahme('2', '24'), maschenDanach: 24 },
-          { reihe: [2, 3], text: 'Abnehmen: 1 Masche rechts, dann 2 Maschen rechts zusammenstricken. Das 8-mal, bis zum Ende der Runde. Danach sind es 16 Maschen.', maschenDanach: 16 },
-          { reihe: [3, 4], text: 'Immer 2 Maschen rechts zusammenstricken, 8-mal. Danach sind es 8 Maschen.', maschenDanach: 8 },
+          { reihe: [0, 1], text: abnahme('3'), maschenDanach: 32 },
+          { reihe: [1, 2], text: abnahme('2'), maschenDanach: 24 },
+          { reihe: [2, 3], text: 'Abnehmen: 1 Masche rechts, dann 2 Maschen rechts zusammenstricken. Das 8-mal, bis zum Ende der Runde.', maschenDanach: 16 },
+          { reihe: [3, 4], text: 'Immer 2 Maschen rechts zusammenstricken, 8-mal.', maschenDanach: 8 },
         ],
       },
     ] },

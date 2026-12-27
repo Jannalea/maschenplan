@@ -905,7 +905,7 @@ function schrittBearbeiten(s, fertig) {
 
 // ----- Strickansicht -----
 
-const ansicht = { id: null, schritt: null, erledigte: false, original: false, notiz: false, reihen: false, erklaerung: false };
+const ansicht = { id: null, schritt: null, erledigte: false, reihen: false };
 let gesperrtBis = 0; // schützt nach einem Schrittwechsel vor versehentlichem Doppeltippen
 
 seiten.stricken = async p => {
@@ -914,7 +914,7 @@ seiten.stricken = async p => {
   if (bildschirmAn()) wach.an(); else wach.aus();
   const lexikon = baueLexikon(p.plan.abkuerzungen);
   const s = fs.aktuellerSchritt(p);
-  if (ansicht.id !== p.id || ansicht.schritt !== (s?.id ?? null)) Object.assign(ansicht, { erledigte: ansicht.id === p.id && ansicht.erledigte, id: p.id, schritt: s?.id ?? null, original: false, notiz: false, reihen: false, erklaerung: false });
+  if (ansicht.id !== p.id || ansicht.schritt !== (s?.id ?? null)) Object.assign(ansicht, { erledigte: ansicht.id === p.id && ansicht.erledigte, id: p.id, schritt: s?.id ?? null, reihen: false });
   const auf = k => ({ open: ansicht[k], ontoggle: e => { ansicht[k] = e.target.open; } });
 
   const tun = async fn => {
@@ -952,7 +952,6 @@ seiten.stricken = async p => {
       h('summary', {}, erledigt && h('span', { class: 'haken', 'aria-label': 'Erledigt' }, '✓'), h('span', {}, x.titel, !erledigt && st.n > 0 && h('span', { class: 'marke-klein' }, 'angefangen')), x.pruefen && h('span', { class: 'marke-klein warn' }, 'Bitte prüfen')),
       kurzinfo(x) && h('p', { class: 'fakten' }, kurzinfo(x)),
       h('p', {}, mitKuerzeln(x.was, lexikon)),
-      x.original && h('blockquote', {}, mitKuerzeln(x.original, lexikon)),
       erledigt && st.zeit && h('p', { class: 'klein' }, 'Abgehakt: ', h('time', { 'data-zeit': st.zeit }, wann(st.zeit))),
       notiz && h('p', { class: 'notiz' }, 'Notiz: ' + notiz),
       h('div', { class: 'knopfreihe' },
@@ -979,26 +978,37 @@ seiten.stricken = async p => {
   }
 
   const n = fs.standVon(p, s.id).n, z = fs.zaehlung(s), pos = fs.positionsText(s, n), jetzt = fs.detailsFuer(s, n), ort = fs.position(s, n);
-  const notizfeld = h('textarea', { rows: 3, 'aria-label': 'Notiz zu diesem Schritt', placeholder: 'z. B. mit 3,5er Nadel gestrickt', value: p.notizen[s.id] || '', oninput: () => { p.notizen[s.id] = notizfeld.value; speichern(p); } });
-  // Einmal erklären, danach nur noch zählen: Ab der zweiten Reihe ist die Erklärung eingeklappt.
-  const erklaerung = [h('p', { class: 'was' }, mitKuerzeln(s.was, lexikon)), s.wie && h('p', { class: 'wie' }, mitKuerzeln(s.wie, lexikon))];
+  // Der Kasten „Jetzt“ ist immer da. Zu Beginn mit Erklärung, danach nur noch das, was in dieser Reihe zu tun ist.
+  const e = s.einheit || 'Reihe', folgt = z.zaehler && !jetzt.length && s.reihenDetails.length ? fs.naechsteBesondere(s, n) : null;
+  const letzteReihe = !z.offen && n === z.gesamt - 1;
+  const zahlDanach = jetzt.some(d => Number.isInteger(d.maschenDanach));
+  const jetztKasten = h('div', { class: 'jetzt' },
+    h('h3', {}, z.zaehler && (z.reihen > 1 || (z.offen && !s.reihen)) ? `Jetzt in ${e} ${ort.reihe}` : 'Jetzt', jetzt.some(d => d.gleichzeitig) && h('span', { class: 'marke-klein' }, 'gleichzeitig')),
+    (n === 0 || !s.reihenDetails.length) && h('p', { class: 'was' }, mitKuerzeln(s.was, lexikon)),
+    n === 0 && !jetzt.length && s.wie && h('p', { class: 'wie' }, mitKuerzeln(s.wie, lexikon)),
+    jetzt.map(d => {
+      const voll = fs.ohneMaschensatz(d.text, d.maschenDanach), kurz = fs.kurzfassung(s, n, d);
+      return [h('p', {}, mitKuerzeln(kurz || voll, lexikon)), kurz && kurz !== voll && h('details', { class: 'ausfuehrlich' }, h('summary', {}, 'Ausführlich'), h('p', {}, mitKuerzeln(voll, lexikon))),
+        Number.isInteger(d.maschenDanach) && h('p', { class: 'fakten' }, `Danach: ${maschen(d.maschenDanach)}`)];
+    }),
+    n > 0 && !jetzt.length && s.reihenDetails.length > 0 && [h('p', {}, 'Weiterstricken, nichts Besonderes.'), !folgt && h('p', { class: 'wie' }, mitKuerzeln(s.was, lexikon))],
+    folgt && h('p', { class: 'wie' }, h('strong', {}, `Als Nächstes in ${e} ${fs.position(s, folgt.n).reihe}: `), mitKuerzeln(folgt.details.map(d => d.kurz || fs.ersterSatz(d.text)).join(' '), lexikon)),
+    z.offen && h('p', { class: 'fakten' }, `Stricken, bis ${s.bisMass}`), !z.offen && s.bisMass && h('p', { class: 'fakten' }, `Zur Kontrolle: bis ${s.bisMass}`),
+    s.maschenDanach !== null && !zahlDanach && (!z.zaehler || n === 0 || letzteReihe) && h('p', { class: 'fakten' }, `Nach diesem Schritt: ${maschen(s.maschenDanach)}${s.maschenBerechnet ? ' (berechnet)' : ''}`));
+  const ueb = s.reihenDetails.length > 1 && fs.reihenUebersicht(s);
   const karte = h('section', { class: 'aktuell', 'aria-label': 'Aktueller Schritt' },
     h('h2', {}, s.titel),
     s.pruefen && pruefHinweis(s.pruefenGrund),
-    jetzt.length > 0 && h('div', { class: 'jetzt' }, h('h3', {}, `Jetzt in ${s.einheit || 'Reihe'} ${ort.reihe}`, jetzt.some(d => d.gleichzeitig) && h('span', { class: 'marke-klein' }, 'gleichzeitig')),
-      jetzt.map(d => { const kurz = fs.kurzfassung(s, n, d); return [h('p', {}, mitKuerzeln(kurz || d.text, lexikon)), kurz && kurz !== d.text && h('details', { class: 'ausfuehrlich' }, h('summary', {}, 'Ausführlich'), h('p', {}, mitKuerzeln(d.text, lexikon))), d.maschenDanach !== null && d.maschenDanach !== undefined && h('p', { class: 'fakten' }, `Danach: ${maschen(d.maschenDanach)}`)]; })),
-    n === 0 && erklaerung,
-    z.offen && h('p', { class: 'fakten' }, `Stricken, bis ${s.bisMass}`), !z.offen && s.bisMass && h('p', { class: 'fakten' }, `Zur Kontrolle: bis ${s.bisMass}`),
-    s.maschenDanach !== null && h('p', { class: 'fakten' }, `Nach diesem Schritt: ${maschen(s.maschenDanach)}${s.maschenBerechnet ? ' (berechnet, steht nicht im Original)' : ''}`),
+    jetztKasten,
+    p.notizen[s.id] && h('p', { class: 'notiz' }, 'Notiz: ' + p.notizen[s.id]),
     s.strickschrift && knopf(s.seite ? `Strickschrift ansehen (Seite ${s.seite})` : 'Strickschrift ansehen', () => zeigeOriginal(p, s.seite), 'breit'),
-    n > 0 && h('details', auf('erklaerung'), h('summary', {}, 'So geht es'), erklaerung),
-    s.reihenDetails.length > 1 && h('details', auf('reihen'), h('summary', {}, `Alle besonderen ${s.einheit || 'Reihe'}n`), h('ul', { class: 'reihenliste' }, s.reihenDetails.map(d => {
-      const nr = ((d.wiederholung || ort.wiederholung) - 1) * z.reihen + d.reihe;
-      const klasse = jetzt.includes(d) ? 'dran' : nr <= n ? 'vorbei' : '';
-      return h('li', { class: klasse }, h('strong', {}, detailName(s, d) + ': '), d.text);
-    }))),
-    s.original && h('details', auf('original'), h('summary', {}, 'Originaltext'), h('blockquote', {}, mitKuerzeln(s.original, lexikon))),
-    h('details', { ...auf('notiz'), open: ansicht.notiz || !!p.notizen[s.id] }, h('summary', {}, 'Notiz'), notizfeld));
+    ueb && h('details', auf('reihen'), h('summary', {}, `Alle besonderen ${e}n`),
+      ueb.jeweils && h('p', { class: 'klein' }, `Jeweils in ${ueb.jeweils}:`),
+      h('table', { class: 'reihentabelle' }, h('tbody', {}, ueb.zeilen.map(x => {
+        const dran = x.details.some(d => jetzt.includes(d));
+        const vorbei = !dran && ((x.w || ort.wiederholung) - 1) * z.reihen + x.bis <= n;
+        return h('tr', { class: dran ? 'dran' : vorbei ? 'vorbei' : '' }, h('th', { scope: 'row' }, x.name), h('td', {}, x.text), h('td', {}, Number.isInteger(x.maschen) ? `= ${x.maschen} M` : ''));
+      })))));
 
   const uebrig = abschnitte.map(a => [a, a.schritte.filter(x => x !== s && !fs.standVon(p, x.id).fertig)]).filter(([, l]) => l.length);
   const leiste = z.zaehler
@@ -1047,6 +1057,13 @@ function stelleEingeben(p, s, tun) {
 
 function strickmenue(p) {
   return menue(p.name, [
+    fs.aktuellerSchritt(p) && ['Notiz zu diesem Schritt', () => {
+      const id = fs.aktuellerSchritt(p).id;
+      fenster('Notiz zu diesem Schritt', zu => {
+        const f = feld('Notiz', p.notizen[id], { mehrzeilig: true, placeholder: 'z. B. mit 3,5er Nadel gestrickt' });
+        return [f, knopf('Speichern', async () => { p.notizen[id] = f.ein.value.trim(); if (await speichern(p)) { zu(); neuZeichnen(); } }, 'haupt breit')];
+      });
+    }],
     ['Material und Maschenprobe', () => fenster('Material und Maschenprobe', () => [
       p.plan.groesse && p.vorlage?.groessen.length > 1 && h('p', {}, 'Größe ' + p.plan.groesse, masse(p, p.groesse) && `: ${masse(p, p.groesse)}`),
       LISTEN.map(([k, titel]) => p.plan[k].length > 0 && [h('h3', {}, titel), h('ul', {}, p.plan[k].map(e => h('li', {}, e.text, e.pruefen && pruefHinweis(e.pruefenGrund))))]),
