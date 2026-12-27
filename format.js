@@ -364,6 +364,9 @@ GRÖSSEN
 - Gilt ein Schritt nur für bestimmte Größen, nenne sie in "nurGroessen", zum Beispiel ["M"]. Sonst null.
 - Nur "original" bleibt wörtlich, mit allen Größenangaben der Anleitung.
 
+GARN
+- Unter "material" steht zuerst das empfohlene Garn mit Name, Gramm und Lauflänge pro Knäuel. Danach je Farbe ein Eintrag mit Gesamtmenge in Gramm und Zahl der Knäuel. Nur was in der Anleitung steht. Zubehör kommt in eigene Einträge dahinter.
+
 TEILE
 - "abschnitte" sind die großen Teile des Strickstücks: mindestens 2, höchstens 8, nach dem Aufbau des Projekts. Beispiel Cardigan: Rücken, Rechtes Vorderteil, Linkes Vorderteil, Ärmel, Zusammennähen, Blende. Beispiel Mütze: Bündchen, Hauptteil, Krone, Fertigstellen.
 - Bündchen, Raglan, Halsausschnitt und Ähnliches sind Schritte innerhalb eines Teils, keine eigenen Abschnitte. Kurze Namen, höchstens 3 Wörter.

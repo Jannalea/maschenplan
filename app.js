@@ -659,51 +659,30 @@ const maschen = n => `${n} ${n === 1 ? 'Masche' : 'Maschen'}`;
 const detailName = (s, d) => `${s.einheit || 'Reihe'} ${d.reihe}${d.wiederholung ? `, Wiederholung ${d.wiederholung}` : s.wiederholungen > 1 ? ' (jedes Mal)' : ''}`;
 
 async function losstricken(p) {
-  const plan = p.plan, offen = offenePruefungen(plan);
+  const plan = p.plan;
   if (!fs.alleSchritte(plan).length) { melde('Es gibt noch keine Aufgabe. Lege mit „+ Aufgabe“ eine an.'); return; }
-  if (!p.gestartet && offen && !await frage('Trotzdem loslegen?', `${offen === 1 ? 'Eine Stelle ist' : offen + ' Stellen sind'} noch unklar. Bei den betroffenen Aufgaben erscheint der Hinweis beim Stricken noch einmal.`, 'Losstricken')) return;
   plan.abschnitte = plan.abschnitte.filter(a => a.schritte.length);
   p.gestartet = true;
   fs.abgleichen(p);
   if (await speichern(p)) location.replace('#/stricken/' + p.id);
 }
 
-// Kurze Prüfung: höchstens 10 Punkte, nur das Wichtigste und unklare Stellen
-const HOECHSTENS = 10;
+// Übersicht vor dem Start: Garn, Nadeln, Maschenprobe. Nur zum Lesen.
+const GARN = /garn|wolle|knäuel|strang|lauflänge|\bLL\b|farbe|merino|alpaka|mohair|seide|leinen/i, KEIN_GARN = /nadel|markierer|schere|kn[oö]pf|hilfsfaden|bommel|maßband/i;
+const istGarn = t => /\d\s*(g|gramm)(?![\p{L}\p{N}])/iu.test(t) || (GARN.test(t) && !KEIN_GARN.test(t));
 seiten.pruefen = async p => {
   if (!p.plan) { gehe(zielFuer(p)); return null; }
-  const plan = p.plan;
-  const aendern = async () => { fs.abgleichen(p); if (await speichern(p)) await neuZeichnen(); };
-  const punkt = (titel, inhalt, ...knoepfe) => h('li', { class: 'pruefpunkt' }, h('h3', {}, titel), inhalt, h('div', { class: 'knopfreihe' }, knoepfe));
-  const punkte = [];
-  if (p.vorlage?.groessen.length > 1) punkte.push(punkt('Größe', h('p', {}, plan.groesse, masse(p, p.groesse) && `: ${masse(p, p.groesse)}`), h('a', { class: 'knopf', href: '#/groesse/' + p.id }, 'Ändern')));
-  for (const [k, titel] of [['material', 'Garn und Material'], ['nadeln', 'Nadeln'], ['maschenprobe', 'Maschenprobe']]) {
-    punkte.push(punkt(titel, plan[k].length ? h('ul', {}, plan[k].map(e => h('li', {}, e.text))) : h('p', { class: 'klein' }, 'Dazu steht nichts in der Anleitung.'),
-      knopf('Ändern', () => gruppeBearbeiten(plan, k, titel, async geaendert => {
-        await aendern();
-        if (geaendert && k !== 'maschenprobe') melde('Gespeichert. Die Aufgaben bleiben gleich. Passt deine Maschenprobe?', { text: 'Vergleichen', fn: () => gehe('probe/' + p.id) });
-      }), '', { 'aria-label': `${titel} ändern` })));
-    if (k === 'maschenprobe') punkte.at(-1).append(h('div', { class: 'probezeile' }, probeKurz(p) && h('p', {}, h('strong', {}, probeKurz(p))), h('a', { class: 'knopf breit', href: '#/probe/' + p.id }, 'Mit meiner Probe vergleichen')));
-  }
-  const ok = x => knopf('Passt so', () => { x.pruefen = false; aendern(); });
-  const unklar = [
-    ...['material', 'nadeln', 'maschenprobe'].flatMap(k => plan[k].map((e, i) => [e, e.text, null, () => eintragBearbeiten(plan[k], i, 'Eintrag', aendern)])),
-    ...plan.abschnitte.flatMap(a => a.schritte.map((s, i) => [s, s.titel, s, () => schrittBearbeiten(s, neu => { a.schritte[i] = neu; aendern(); })])),
-    ...plan.abkuerzungen.map((a, i) => [a, `Abkürzung „${a.kuerzel}“`, null, () => kuerzelBearbeiten(plan.abkuerzungen, i, aendern)]),
-    ...plan.hinweise.map((e, i) => [e, e.text, null, () => eintragBearbeiten(plan.hinweise, i, 'Hinweis', aendern)]),
-  ].filter(([x]) => x.pruefen);
-  const gezeigt = unklar.slice(0, HOECHSTENS - punkte.length), rest = unklar.length - gezeigt.length;
+  const plan = p.plan, garn = plan.material.filter(e => istGarn(e.text)), groessen = p.vorlage?.groessen.length > 1;
+  const gruppe = (titel, eintraege) => h('section', { class: 'angabe' }, h('h2', {}, titel),
+    eintraege.length ? eintraege.map(e => [h('p', {}, e.text), e.pruefen && pruefHinweis(e.pruefenGrund)]) : h('p', { class: 'klein' }, 'Steht nicht in der Anleitung.'));
   return [
-    kopf('Kurz prüfen', p.gestartet ? 'stricken/' + p.id : ''),
+    kopf('Das brauchst du', p.gestartet ? 'stricken/' + p.id : groessen ? 'groesse/' + p.id : ''),
     h('main', {},
-      h('p', {}, unklar.length ? 'Stimmen diese Angaben? Unklare Stellen stehen darunter.' : 'Stimmen diese Angaben? Unklare Stellen gibt es nicht.'),
-      h('ul', { class: 'pruefpunkte' }, punkte),
-      gezeigt.length > 0 && h('h2', {}, 'Unklare Stellen'),
-      gezeigt.length > 0 && h('ul', { class: 'pruefpunkte' }, gezeigt.map(([x, titel, s, bearbeiten]) => punkt(titel, [
-        pruefHinweis(x.pruefenGrund), s && s.was !== s.titel && h('p', {}, s.was), s?.original && h('blockquote', {}, s.original)], ok(x), knopf('Ändern', bearbeiten)))),
-      rest > 0 && h('p', { class: 'klein' }, `${rest === 1 ? 'Eine weitere unklare Stelle ist' : rest + ' weitere unklare Stellen sind'} hier nicht aufgeführt. Sie rücken nach, sobald du oben etwas erledigst. Bei Aufgaben siehst du den Hinweis auch beim Stricken.`),
-      knopf(p.gestartet ? 'Fertig, zurück zum Stricken' : 'Losstricken', () => losstricken(p), 'haupt breit'),
-      h('div', { class: 'knopfreihe werkzeuge' }, knopf('Original ansehen', () => zeigeOriginal(p)), h('a', { class: 'knopf', href: '#/alles/' + p.id }, 'Alle Aufgaben ansehen'))),
+      groessen && h('p', { class: 'leiser' }, `Laut Anleitung für Größe ${plan.groesse}`),
+      h('div', { class: 'block' }, gruppe('Garn', garn.length ? garn : plan.material), gruppe('Nadeln', plan.nadeln), gruppe('Maschenprobe', plan.maschenprobe)),
+      probeKurz(p) && h('p', {}, h('strong', {}, probeKurz(p))),
+      h('a', { class: 'knopf breit', href: '#/probe/' + p.id }, 'Maschenprobe vergleichen'),
+      knopf(p.gestartet ? 'Zurück zum Stricken' : 'Losstricken', () => losstricken(p), 'haupt breit')),
   ];
 };
 seiten.pruefen.brauchtProjekt = true;
@@ -793,21 +772,6 @@ seiten.probe = async p => {
   return [kopf('Maschenprobe vergleichen', p.gestartet ? 'stricken/' + p.id : 'pruefen/' + p.id), seite];
 };
 seiten.probe.brauchtProjekt = true;
-
-/** Garn, Nadeln oder Maschenprobe als einfacher Text, eine Angabe pro Zeile */
-function gruppeBearbeiten(plan, k, titel, fertig) {
-  return fenster(titel, zu => {
-    const t = feld('Eine Angabe pro Zeile', plan[k].map(e => e.text.replace(/\s*\n\s*/g, ' ')).join('\n'), { mehrzeilig: true, rows: 7 });
-    return [h('p', { class: 'kasten' }, 'Du änderst hier nur diese Angabe. Maschenzahlen, Reihen und Aufgaben bleiben, wie sie in der Anleitung stehen. Ob es trotzdem passt, zeigt dir der Vergleich mit deiner Maschenprobe.'), t, knopf('Speichern', () => {
-      const alt = [...plan[k]], vorher = alt.map(e => e.text).join('\n');
-      plan[k] = t.ein.value.split('\n').map(z => z.trim()).filter(Boolean).map(text => {
-        const i = alt.findIndex(e => e.text.replace(/\s*\n\s*/g, ' ') === text);
-        return i >= 0 ? alt.splice(i, 1)[0] : { text, pruefen: false, pruefenGrund: '' };
-      });
-      zu(); fertig(vorher !== plan[k].map(e => e.text).join('\n'));
-    }, 'haupt breit')];
-  });
-}
 
 seiten.alles = async p => {
   if (!p.plan) { gehe(zielFuer(p)); return null; }

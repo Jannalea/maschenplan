@@ -70,7 +70,7 @@ Du brauchst dafür ein Konto bei <https://claude.ai>, aber keinen API-Schlüssel
 4. Kopiere den ganzen Code-Block aus der Antwort.
 5. Gehe zurück zu Maschenplan, tippe auf **Kopierte Antwort einfügen** und dann auf **Prüfen und übernehmen**.
 6. Wähle deine Größe. Nennt die Anleitung Maße, stehen sie dabei.
-7. Prüfe kurz Garn, Nadeln, Maschenprobe und die unklaren Stellen, höchstens 10 Punkte. Claude kann sich irren. Wer möchte, sieht unter **Alle Aufgaben ansehen** die ganze Zerlegung.
+7. Du siehst Garn, Nadeln und Maschenprobe auf einen Blick. Tippe auf **Losstricken**. Claude kann sich irren: Bei unklaren Aufgaben steht beim Stricken **Bitte prüfen**.
 8. Tippe auf **Losstricken**.
 
 Meldet die App Fehler, tippe auf **Fehlerliste für Claude kopieren** und füge die Liste im selben Chat ein. Wurde die Antwort abgeschnitten, schreibe im Chat „weiter“ und füge den zweiten Teil direkt hinter dem ersten ein.
@@ -79,7 +79,7 @@ Die Anleitung geht dabei an Claude, weil du sie selbst in den Chat stellst. Die 
 
 ## Anderes Garn oder andere Nadeln
 
-Stricke eine Maschenprobe und tippe unter **Kurz prüfen** auf **Mit meiner Probe vergleichen**, oder beim Stricken im Menü auf **Maschenprobe vergleichen**. Die App zeigt, wie groß das fertige Teil wird, und schlägt eine andere Nadel oder Größe vor. Die Maschenzahlen der Anleitung ändert sie nicht.
+Stricke eine Maschenprobe und tippe vor dem Start oder beim Stricken im Menü auf **Maschenprobe vergleichen**. Die App zeigt, wie groß das fertige Teil wird, und schlägt eine andere Nadel oder Größe vor. Die Maschenzahlen der Anleitung ändert sie nicht.
 
 ## Beim Stricken
 
@@ -116,7 +116,7 @@ Mit **Backup einspielen** holst du alles zurück, auch auf einem anderen Gerät.
 
 ## App später ändern
 
-Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v12`, zum Beispiel auf `maschenplan-v13`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
+Lade geänderte Dateien wieder über **Add file** → **Upload files** hoch. Erhöhe dabei in `sw.js` die Nummer in `maschenplan-v13`, zum Beispiel auf `maschenplan-v14`. Sonst zeigen die Handys weiter die alte Fassung. Deine Projekte bleiben erhalten.
 
 ## Dateien
 

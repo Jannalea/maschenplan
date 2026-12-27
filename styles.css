@@ -80,15 +80,13 @@ blockquote { margin: 0; padding: .7rem .9rem; border-left: 3px solid var(--linie
 .reihenliste { list-style: none; padding: 0; display: grid; gap: .5rem; } .reihenliste li { padding: .4rem .7rem; border-left: 3px solid var(--linie); } .reihenliste .dran { border-color: var(--beere); background: var(--beere-hell); border-radius: 0 10px 10px 0; } .reihenliste .vorbei { color: var(--leise); text-decoration: line-through; }
 .fakten { font-weight: 600; color: var(--moos); }
 
-/* Kurze Prüfung und Fotowahl */
-.pruefpunkte { list-style: none; padding: 0; display: grid; gap: .8rem; grid-template-columns: minmax(0, 1fr); } .pruefpunkt { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 18px; padding: .9rem 1rem; display: grid; gap: .6rem; grid-template-columns: minmax(0, 1fr); }
-/* Angaben ohne Rückfrage: Knopf neben die Überschrift, damit die Liste kurz bleibt */
-.pruefpunkt:not(:has(.pruefen)) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .pruefpunkt:not(:has(.pruefen)) > h3 { order: 1; } .pruefpunkt:not(:has(.pruefen)) > .knopfreihe { order: 2; } .pruefpunkt:not(:has(.pruefen)) > :is(p, ul) { order: 3; grid-column: 1 / -1; }
+/* Übersicht vor dem Start und Fotowahl */
+.angabe { display: grid; gap: .35rem; } .angabe + .angabe { border-top: 1px solid var(--linie); padding-top: .8rem; } .angabe h2 { font-size: .875rem; color: var(--leise); }
 .fotowahl { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; } .fotowahl button { border: 2px solid var(--linie); border-radius: 14px; padding: 0; overflow: hidden; background: none; cursor: pointer; } .fotowahl img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
 .zuletzt { font-size: .875rem; color: var(--leise); } .zuletzt strong { color: var(--tinte); } .leiste .zuletzt { text-align: center; text-wrap: balance; }
 
 /* Maschenprobe */
-.probezeile { order: 4; grid-column: 1 / -1; display: grid; gap: .6rem; } .probeergebnis { display: grid; gap: .7rem; grid-template-columns: minmax(0, 1fr); } .probeergebnis:empty { display: none; } .probeergebnis li + li { margin-top: .5rem; } .probeergebnis a { color: var(--beere); display: inline-block; padding: .5rem 0; }
+.probeergebnis { display: grid; gap: .7rem; grid-template-columns: minmax(0, 1fr); } .probeergebnis:empty { display: none; } .probeergebnis li + li { margin-top: .5rem; } .probeergebnis a { color: var(--beere); display: inline-block; padding: .5rem 0; }
 .urteil { padding: .8rem 1rem; border-radius: 14px; background: var(--warn-grund); color: var(--warn); } .urteil.passt { background: var(--moos); color: var(--flaeche); } .urteil.stark { background: var(--gefahr); color: var(--flaeche); }
 .masstabelle { width: 100%; border-collapse: collapse; background: var(--flaeche); border-radius: 14px; font-variant-numeric: tabular-nums; } .masstabelle :is(th, td) { padding: .6rem .8rem; text-align: left; border-bottom: 1px solid var(--linie); } .masstabelle tr:last-child td { border: 0; }
 
